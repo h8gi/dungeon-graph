@@ -17,6 +17,9 @@ const (
 	RoomBoss       RoomType = "boss"
 	RoomMidBoss    RoomType = "mid_boss"
 	RoomGate       RoomType = "gate"
+	RoomShop       RoomType = "shop"
+	RoomRest       RoomType = "rest"
+	RoomGuardPost  RoomType = "guard_post"
 	RoomKey        RoomType = "key"
 	RoomTreasure   RoomType = "treasure"
 	RoomStairsUp   RoomType = "stairs_up"
@@ -32,10 +35,13 @@ type Room struct {
 	Type           RoomType `json:"type"`
 	Distance       int      `json:"distance"`
 	Betweenness    float64  `json:"betweenness"`
+	Closeness      float64  `json:"closeness"`
+	PageRank       float64  `json:"pagerank"`
 	IsArticulation bool     `json:"is_articulation"`
 	CommunityID    int      `json:"community_id"`
 	Biome          string   `json:"biome"`
 }
+
 
 
 
@@ -379,6 +385,22 @@ func GenerateDungeon(cfg GenerateConfig) (*Dungeon, error) {
 		}
 	}
 
+	// Closeness Centrality across all floors
+	closenessRes, err := unifiedGraph.Closeness(allSel, igraph.DistanceCentralityOptions{})
+	if err == nil && len(closenessRes.Scores) == totalRooms {
+		for i := 0; i < totalRooms; i++ {
+			rooms[i].Closeness = closenessRes.Scores[i]
+		}
+	}
+
+	// PageRank Centrality across all floors
+	pageRankRes, err := unifiedGraph.PageRank(allSel, igraph.PageRankOptions{})
+	if err == nil && len(pageRankRes.Scores) == totalRooms {
+		for i := 0; i < totalRooms; i++ {
+			rooms[i].PageRank = pageRankRes.Scores[i]
+		}
+	}
+
 	// Assign Room Types
 	rooms[0].Type = RoomStart
 	rooms[bossID].Type = RoomBoss
@@ -445,7 +467,55 @@ func GenerateDungeon(cfg GenerateConfig) (*Dungeon, error) {
 		}
 	}
 
-	// Find Key Room: Vertex with highest Betweenness (excluding start, boss, midboss, gate, stairs)
+	// Assign Shop Room: Normal room with highest Closeness Centrality
+	shopID := -1
+	maxCloseness := -1.0
+	for i := 1; i < totalRooms; i++ {
+		if rooms[i].Type != RoomNormal {
+			continue
+		}
+		if rooms[i].Closeness > maxCloseness {
+			maxCloseness = rooms[i].Closeness
+			shopID = i
+		}
+	}
+	if shopID != -1 {
+		rooms[shopID].Type = RoomShop
+	}
+
+	// Assign Rest Room (Safehouse): Normal room with second highest Closeness Centrality
+	restID := -1
+	secondCloseness := -1.0
+	for i := 1; i < totalRooms; i++ {
+		if rooms[i].Type != RoomNormal || i == shopID {
+			continue
+		}
+		if rooms[i].Closeness > secondCloseness {
+			secondCloseness = rooms[i].Closeness
+			restID = i
+		}
+	}
+	if restID != -1 {
+		rooms[restID].Type = RoomRest
+	}
+
+	// Assign GuardPost Room: Normal room with highest PageRank
+	guardID := -1
+	maxPageRank := -1.0
+	for i := 1; i < totalRooms; i++ {
+		if rooms[i].Type != RoomNormal {
+			continue
+		}
+		if rooms[i].PageRank > maxPageRank {
+			maxPageRank = rooms[i].PageRank
+			guardID = i
+		}
+	}
+	if guardID != -1 {
+		rooms[guardID].Type = RoomGuardPost
+	}
+
+	// Find Key Room: Vertex with highest Betweenness (excluding already assigned special rooms)
 	keyID := -1
 	maxBetweenness := -1.0
 	for i := 1; i < totalRooms; i++ {
@@ -460,6 +530,7 @@ func GenerateDungeon(cfg GenerateConfig) (*Dungeon, error) {
 	if keyID != -1 {
 		rooms[keyID].Type = RoomKey
 	}
+
 
 	// Assign Treasure Rooms: Leaf nodes (Degree == 1) that are normal rooms
 	for i := 1; i < totalRooms; i++ {

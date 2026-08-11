@@ -138,6 +138,53 @@ func TestStairSpacingGuarantee(t *testing.T) {
 	}
 }
 
+func TestCentralityRoleAssignments(t *testing.T) {
+	cfg := GenerateConfig{
+		FloorCount:    3,
+		RoomsPerFloor: 12,
+		LoopRate:      0.2,
+	}
+	d, err := GenerateDungeon(cfg)
+	if err != nil {
+		t.Fatalf("GenerateDungeon failed: %v", err)
+	}
+
+	hasShop := false
+	hasRest := false
+	hasGuard := false
+
+	for _, r := range d.Rooms {
+		if r.Type == RoomShop {
+			hasShop = true
+			if r.Closeness <= 0 {
+				t.Errorf("Shop room #%d should have positive Closeness", r.ID)
+			}
+		}
+		if r.Type == RoomRest {
+			hasRest = true
+		}
+		if r.Type == RoomGuardPost {
+			hasGuard = true
+			if r.PageRank <= 0 {
+				t.Errorf("GuardPost room #%d should have positive PageRank", r.ID)
+			}
+		}
+	}
+
+	if !hasShop {
+		t.Errorf("expected at least 1 RoomShop")
+	}
+	if !hasRest {
+		t.Errorf("expected at least 1 RoomRest")
+	}
+	if !hasGuard {
+		t.Errorf("expected at least 1 RoomGuardPost")
+	}
+
+	t.Logf("Centrality Roles verified: Shop=%t, Rest=%t, GuardPost=%t", hasShop, hasRest, hasGuard)
+}
+
+
 
 
 

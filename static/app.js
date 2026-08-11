@@ -136,9 +136,7 @@ document.addEventListener('DOMContentLoaded', () => {
       tooltip.style.top = `${mouseY + 15}px`;
 
       let stairActionMsg = '';
-      if (found.type === 'stairs_up') stairActionMsg = '<br><span style="color:#38bdf8;">👉 クリックで上の階へ移動</span>';
       if (found.type === 'stairs_down') stairActionMsg = '<br><span style="color:#f97316;">👉 クリックで下の階へ移動</span>';
-
       const artMsg = found.is_articulation ? '<br><span style="color:#f43f5e; font-weight:600;">⚠️ 切断点 (Articulation Point)</span>' : '';
       const biomeMsg = found.biome ? `<br><span style="color:#38bdf8;">🏞️ バイオーム: ${found.biome} (#${found.community_id})</span>` : '';
 
@@ -146,7 +144,9 @@ document.addEventListener('DOMContentLoaded', () => {
         <strong>部屋 #${found.id}</strong> (${found.floor}F)<br>
         タイプ: ${getRoomTypeName(found.type)}<br>
         1Fスタートからの距離: ${found.distance} 通路<br>
-        Betweenness: ${found.betweenness.toFixed(3)}
+        Betweenness: ${found.betweenness.toFixed(3)}<br>
+        Closeness: ${found.closeness ? found.closeness.toFixed(4) : '-'}<br>
+        PageRank: ${found.pagerank ? found.pagerank.toFixed(4) : '-'}
         ${biomeMsg}
         ${artMsg}
         ${stairActionMsg}
@@ -160,6 +160,8 @@ document.addEventListener('DOMContentLoaded', () => {
         <strong>バイオーム:</strong> ${found.biome || '未設定'} (コミュニティ #${found.community_id})<br>
         <strong>1Fスタートからの距離:</strong> ${found.distance} 通路<br>
         <strong>Betweenness:</strong> ${found.betweenness.toFixed(4)}<br>
+        <strong>Closeness:</strong> ${found.closeness ? found.closeness.toFixed(4) : '-'}<br>
+        <strong>PageRank:</strong> ${found.pagerank ? found.pagerank.toFixed(4) : '-'}<br>
         <strong>切断点 (要衝):</strong> ${found.is_articulation ? 'YES ⚠️ (ボトルネック頂点)' : 'NO'}
         ${stairActionMsg}
       `;
@@ -189,7 +191,6 @@ document.addEventListener('DOMContentLoaded', () => {
       });
 
       if (!resp.ok) throw new Error('API Error');
-
 
       currentDungeon = await resp.json();
       currentFloor = 1;
@@ -229,6 +230,9 @@ document.addEventListener('DOMContentLoaded', () => {
       if (roomsOnFloor.some(r => r.type === 'boss')) badgeHtml += ' 🔴';
       if (roomsOnFloor.some(r => r.type === 'mid_boss')) badgeHtml += ' ⚔️';
       if (roomsOnFloor.some(r => r.type === 'gate')) badgeHtml += ' 🚪';
+      if (roomsOnFloor.some(r => r.type === 'shop')) badgeHtml += ' 🛍️';
+      if (roomsOnFloor.some(r => r.type === 'rest')) badgeHtml += ' ☕';
+      if (roomsOnFloor.some(r => r.type === 'guard_post')) badgeHtml += ' 🛡️';
       if (roomsOnFloor.some(r => r.type === 'key')) badgeHtml += ' 🔑';
 
       btn.innerHTML = `${f}F${badgeHtml}`;
@@ -252,6 +256,9 @@ document.addEventListener('DOMContentLoaded', () => {
       case 'boss': return '🔴 最上階ボス部屋';
       case 'mid_boss': return '⚔️ 中ボス部屋 (要衝)';
       case 'gate': return '🚪 関門・扉 (切断点)';
+      case 'shop': return '🛍️ ショップ (高Closeness)';
+      case 'rest': return '☕ 休憩所 (第2Closeness)';
+      case 'guard_post': return '🛡️ 警備室 (高PageRank)';
       case 'key': return '🔑 鍵部屋';
       case 'stairs_up': return '🪜 上り階段 ▲';
       case 'stairs_down': return '🪜 下り階段 ▼';
@@ -266,6 +273,9 @@ document.addEventListener('DOMContentLoaded', () => {
       case 'boss': return '#ef4444';
       case 'mid_boss': return '#f43f5e';
       case 'gate': return '#f59e0b';
+      case 'shop': return '#06b6d4';
+      case 'rest': return '#10b981';
+      case 'guard_post': return '#8b5cf6';
       case 'key': return '#eab308';
       case 'stairs_up': return '#3b82f6';
       case 'stairs_down': return '#f97316';
@@ -273,6 +283,7 @@ document.addEventListener('DOMContentLoaded', () => {
       default: return '#64748b';
     }
   }
+
 
   function drawDungeon() {
     if (!currentDungeon) return;

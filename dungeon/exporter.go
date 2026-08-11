@@ -22,6 +22,8 @@ func ExportGraphML(d *Dungeon) (string, error) {
 	sb.WriteString("  <key id=\"y\" for=\"node\" attr.name=\"y\" attr.type=\"double\"/>\n")
 	sb.WriteString("  <key id=\"distance\" for=\"node\" attr.name=\"distance\" attr.type=\"int\"/>\n")
 	sb.WriteString("  <key id=\"betweenness\" for=\"node\" attr.name=\"betweenness\" attr.type=\"double\"/>\n")
+	sb.WriteString("  <key id=\"closeness\" for=\"node\" attr.name=\"closeness\" attr.type=\"double\"/>\n")
+	sb.WriteString("  <key id=\"pagerank\" for=\"node\" attr.name=\"pagerank\" attr.type=\"double\"/>\n")
 	sb.WriteString("  <key id=\"is_articulation\" for=\"node\" attr.name=\"is_articulation\" attr.type=\"boolean\"/>\n")
 	sb.WriteString("  <key id=\"community_id\" for=\"node\" attr.name=\"community_id\" attr.type=\"int\"/>\n")
 	sb.WriteString("  <key id=\"biome\" for=\"node\" attr.name=\"biome\" attr.type=\"string\"/>\n")
@@ -41,6 +43,8 @@ func ExportGraphML(d *Dungeon) (string, error) {
 		sb.WriteString(fmt.Sprintf("      <data key=\"y\">%.2f</data>\n", r.Y))
 		sb.WriteString(fmt.Sprintf("      <data key=\"distance\">%d</data>\n", r.Distance))
 		sb.WriteString(fmt.Sprintf("      <data key=\"betweenness\">%.4f</data>\n", r.Betweenness))
+		sb.WriteString(fmt.Sprintf("      <data key=\"closeness\">%.4f</data>\n", r.Closeness))
+		sb.WriteString(fmt.Sprintf("      <data key=\"pagerank\">%.4f</data>\n", r.PageRank))
 		sb.WriteString(fmt.Sprintf("      <data key=\"is_articulation\">%t</data>\n", r.IsArticulation))
 		sb.WriteString(fmt.Sprintf("      <data key=\"community_id\">%d</data>\n", r.CommunityID))
 		sb.WriteString(fmt.Sprintf("      <data key=\"biome\">%s</data>\n", r.Biome))
@@ -119,6 +123,8 @@ func ExportTiledJSON(d *Dungeon) ([]byte, error) {
 				{Name: "floor", Type: "int", Value: r.Floor},
 				{Name: "distance", Type: "int", Value: r.Distance},
 				{Name: "betweenness", Type: "float", Value: r.Betweenness},
+				{Name: "closeness", Type: "float", Value: r.Closeness},
+				{Name: "pagerank", Type: "float", Value: r.PageRank},
 				{Name: "is_articulation", Type: "bool", Value: r.IsArticulation},
 				{Name: "community_id", Type: "int", Value: r.CommunityID},
 				{Name: "biome", Type: "string", Value: r.Biome},
@@ -126,6 +132,7 @@ func ExportTiledJSON(d *Dungeon) ([]byte, error) {
 		}
 		objects = append(objects, obj)
 	}
+
 
 
 
