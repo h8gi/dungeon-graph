@@ -24,8 +24,10 @@ func main() {
 	}
 	mux.Handle("/", http.FileServer(http.FS(sub)))
 
-	// 2. Dungeon Generation API
+	// 2. Dungeon APIs
 	mux.HandleFunc("/api/generate", handleGenerate)
+	mux.HandleFunc("/api/export/graphml", handleExportGraphML)
+	mux.HandleFunc("/api/export/tiled", handleExportTiled)
 
 	port := "8080"
 	fmt.Printf("🏰 Graph Dungeon Server running on http://localhost:%s\n", port)
@@ -57,4 +59,62 @@ func handleGenerate(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(d)
+}
+
+func handleExportGraphML(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var cfg dungeon.GenerateConfig
+	if err := json.NewDecoder(r.Body).Decode(&cfg); err != nil {
+		http.Error(w, "Invalid JSON payload", http.StatusBadRequest)
+		return
+	}
+
+	d, err := dungeon.GenerateDungeon(cfg)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	xmlStr, err := dungeon.ExportGraphML(d)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/xml")
+	w.Header().Set("Content-Disposition", "attachment; filename=\"dungeon.graphml\"")
+	w.Write([]byte(xmlStr))
+}
+
+func handleExportTiled(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var cfg dungeon.GenerateConfig
+	if err := json.NewDecoder(r.Body).Decode(&cfg); err != nil {
+		http.Error(w, "Invalid JSON payload", http.StatusBadRequest)
+		return
+	}
+
+	d, err := dungeon.GenerateDungeon(cfg)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	jsonBytes, err := dungeon.ExportTiledJSON(d)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Disposition", "attachment; filename=\"dungeon.tmx.json\"")
+	w.Write(jsonBytes)
 }

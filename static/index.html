@@ -15,9 +15,9 @@
       <div class="logo">
         <span class="logo-icon">🏰</span>
         <h1>dungeon-graph</h1>
-        <span class="badge">v0.2.0 Multi-Floor</span>
+        <span class="badge">v0.3.0 Interoperable</span>
       </div>
-      <p class="subtitle">3D階層グラフ・階層間階段・媒介中心性によるプロシージャル・ダンジョン生成</p>
+      <p class="subtitle">3D階層グラフ・階層間階段・GraphML / Tiled JSON エクスポート対応プロシージャル生成</p>
     </header>
 
     <main class="app-main">
@@ -44,6 +44,18 @@
           <button id="generateBtn" class="btn btn-primary">
             <span class="btn-icon">⚡</span> 新しいダンジョンを生成
           </button>
+        </div>
+
+        <div class="panel-section">
+          <h2>データエクスポート</h2>
+          <div class="export-btn-group">
+            <button id="exportGraphMLBtn" class="btn btn-secondary">
+              📥 GraphML (Gephi)
+            </button>
+            <button id="exportTiledBtn" class="btn btn-secondary">
+              🎮 Tiled JSON (Unity)
+            </button>
+          </div>
         </div>
 
         <div class="panel-section">
@@ -80,7 +92,7 @@
         <div class="floor-tabs-bar">
           <span class="floor-tabs-label">表示階層:</span>
           <div id="floorTabs" class="floor-tabs">
-            <!-- Dynamic Floor Tabs will be rendered here -->
+            <!-- Dynamic Floor Tabs -->
           </div>
         </div>
 

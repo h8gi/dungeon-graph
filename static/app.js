@@ -8,6 +8,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const loopRateInput = document.getElementById('loopRate');
   const loopRateVal = document.getElementById('loopRateVal');
   const generateBtn = document.getElementById('generateBtn');
+  const exportGraphMLBtn = document.getElementById('exportGraphMLBtn');
+  const exportTiledBtn = document.getElementById('exportTiledBtn');
   const showMainPathToggle = document.getElementById('showMainPath');
   const floorTabsContainer = document.getElementById('floorTabs');
   const tooltip = document.getElementById('tooltip');
@@ -37,9 +39,34 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   generateBtn.addEventListener('click', generateDungeon);
+  exportGraphMLBtn.addEventListener('click', () => downloadExport('/api/export/graphml', 'dungeon.graphml'));
+  exportTiledBtn.addEventListener('click', () => downloadExport('/api/export/tiled', 'dungeon.tmx.json'));
+
   showMainPathToggle.addEventListener('change', () => {
     if (currentDungeon) drawDungeon();
   });
+
+  async function downloadExport(url, filename) {
+    try {
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          floor_count: parseInt(floorCountInput.value),
+          rooms_per_floor: parseInt(roomsPerFloorInput.value),
+          loop_rate: parseFloat(loopRateInput.value)
+        })
+      });
+      if (!resp.ok) throw new Error('Export failed');
+      const blob = await resp.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    } catch (err) {
+      console.error('Failed to download export:', err);
+    }
+  }
 
   // Canvas Click listener (Stair transition & room selection)
   canvas.addEventListener('click', (e) => {
@@ -54,11 +81,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (dist <= 18) {
         selectedRoom = room;
 
-        // Interactive Stair Transition!
         if (room.type === 'stairs_up' && currentFloor < currentDungeon.floor_count) {
-          switchFloor(currentFloor + 1, '⬆️ 階層を上りました！');
+          switchFloor(currentFloor + 1);
         } else if (room.type === 'stairs_down' && currentFloor > 1) {
-          switchFloor(currentFloor - 1, '⬇️ 階層を下りました！');
+          switchFloor(currentFloor - 1);
         }
         break;
       }
@@ -149,7 +175,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function switchFloor(targetFloor, msg) {
+  function switchFloor(targetFloor) {
     currentFloor = targetFloor;
     document.querySelectorAll('.floor-tab').forEach(b => {
       b.classList.toggle('active', parseInt(b.dataset.floor) === currentFloor);
@@ -167,7 +193,6 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.className = `floor-tab ${f === currentFloor ? 'active' : ''}`;
       btn.dataset.floor = f;
 
-      // Add badge indicators for key rooms on this floor
       const roomsOnFloor = currentDungeon.rooms.filter(r => r.floor === f);
       let badgeHtml = '';
       if (roomsOnFloor.some(r => r.type === 'start')) badgeHtml += ' 🟢';
