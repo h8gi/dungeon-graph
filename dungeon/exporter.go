@@ -23,6 +23,8 @@ func ExportGraphML(d *Dungeon) (string, error) {
 	sb.WriteString("  <key id=\"distance\" for=\"node\" attr.name=\"distance\" attr.type=\"int\"/>\n")
 	sb.WriteString("  <key id=\"betweenness\" for=\"node\" attr.name=\"betweenness\" attr.type=\"double\"/>\n")
 	sb.WriteString("  <key id=\"is_articulation\" for=\"node\" attr.name=\"is_articulation\" attr.type=\"boolean\"/>\n")
+	sb.WriteString("  <key id=\"community_id\" for=\"node\" attr.name=\"community_id\" attr.type=\"int\"/>\n")
+	sb.WriteString("  <key id=\"biome\" for=\"node\" attr.name=\"biome\" attr.type=\"string\"/>\n")
 
 	// Keys for Edge attributes
 	sb.WriteString("  <key id=\"is_main\" for=\"edge\" attr.name=\"is_main\" attr.type=\"boolean\"/>\n")
@@ -40,6 +42,8 @@ func ExportGraphML(d *Dungeon) (string, error) {
 		sb.WriteString(fmt.Sprintf("      <data key=\"distance\">%d</data>\n", r.Distance))
 		sb.WriteString(fmt.Sprintf("      <data key=\"betweenness\">%.4f</data>\n", r.Betweenness))
 		sb.WriteString(fmt.Sprintf("      <data key=\"is_articulation\">%t</data>\n", r.IsArticulation))
+		sb.WriteString(fmt.Sprintf("      <data key=\"community_id\">%d</data>\n", r.CommunityID))
+		sb.WriteString(fmt.Sprintf("      <data key=\"biome\">%s</data>\n", r.Biome))
 		sb.WriteString("    </node>\n")
 	}
 
@@ -116,10 +120,13 @@ func ExportTiledJSON(d *Dungeon) ([]byte, error) {
 				{Name: "distance", Type: "int", Value: r.Distance},
 				{Name: "betweenness", Type: "float", Value: r.Betweenness},
 				{Name: "is_articulation", Type: "bool", Value: r.IsArticulation},
+				{Name: "community_id", Type: "int", Value: r.CommunityID},
+				{Name: "biome", Type: "string", Value: r.Biome},
 			},
 		}
 		objects = append(objects, obj)
 	}
+
 
 
 	tiledMap := TiledMap{

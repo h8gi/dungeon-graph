@@ -33,7 +33,10 @@ type Room struct {
 	Distance       int      `json:"distance"`
 	Betweenness    float64  `json:"betweenness"`
 	IsArticulation bool     `json:"is_articulation"`
+	CommunityID    int      `json:"community_id"`
+	Biome          string   `json:"biome"`
 }
+
 
 
 type Hallway struct {
@@ -348,6 +351,29 @@ func GenerateDungeon(cfg GenerateConfig) (*Dungeon, error) {
 			rooms[i].Type = RoomTreasure
 		}
 	}
+
+	// Community Detection (Louvain / Multilevel algorithm) using igraph
+	biomeNames := []string{
+		"岩石・洞窟区画",
+		"古代礼拝堂",
+		"地下水脈エリア",
+		"溶岩・錬金工房",
+		"魔導図書館",
+		"暗黒回廊",
+		"居住・兵舎エリア",
+		"竜のネスト",
+	}
+
+	partition, err := unifiedGraph.CommunityMultilevel(igraph.MultilevelOptions{})
+	if err == nil && len(partition.Membership) == totalRooms {
+		for i := 0; i < totalRooms; i++ {
+			cID := partition.Membership[i]
+			rooms[i].CommunityID = cID
+			biomeIndex := cID % len(biomeNames)
+			rooms[i].Biome = biomeNames[biomeIndex]
+		}
+	}
+
 
 
 	// Construct Response

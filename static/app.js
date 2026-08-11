@@ -38,12 +38,29 @@ document.addEventListener('DOMContentLoaded', () => {
     loopRateVal.textContent = Math.round(e.target.value * 100) + '%';
   });
 
+  const communityColors = [
+    '#38bdf8', // スカイブルー
+    '#22c55e', // エメラルドグリーン
+    '#a855f7', // パープル
+    '#f97316', // オレンジ
+    '#ec4899', // ピンク
+    '#eab308', // イエロー
+    '#14b8a6', // ティール
+    '#6366f1', // インディゴ
+  ];
+
   generateBtn.addEventListener('click', generateDungeon);
   exportGraphMLBtn.addEventListener('click', () => downloadExport('/api/export/graphml', 'dungeon.graphml'));
   exportTiledBtn.addEventListener('click', () => downloadExport('/api/export/tiled', 'dungeon.tmx.json'));
 
   showMainPathToggle.addEventListener('change', () => {
     if (currentDungeon) drawDungeon();
+  });
+
+  document.querySelectorAll('input[name="colorMode"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      if (currentDungeon) drawDungeon();
+    });
   });
 
   async function downloadExport(url, filename) {
@@ -121,12 +138,14 @@ document.addEventListener('DOMContentLoaded', () => {
       if (found.type === 'stairs_down') stairActionMsg = '<br><span style="color:#f97316;">👉 クリックで下の階へ移動</span>';
 
       const artMsg = found.is_articulation ? '<br><span style="color:#f43f5e; font-weight:600;">⚠️ 切断点 (Articulation Point)</span>' : '';
+      const biomeMsg = found.biome ? `<br><span style="color:#38bdf8;">🏞️ バイオーム: ${found.biome} (#${found.community_id})</span>` : '';
 
       tooltip.innerHTML = `
         <strong>部屋 #${found.id}</strong> (${found.floor}F)<br>
         タイプ: ${getRoomTypeName(found.type)}<br>
         1Fスタートからの距離: ${found.distance} 通路<br>
         Betweenness: ${found.betweenness.toFixed(3)}
+        ${biomeMsg}
         ${artMsg}
         ${stairActionMsg}
       `;
@@ -136,6 +155,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <strong>ID:</strong> #${found.id}<br>
         <strong>階層:</strong> ${found.floor}F<br>
         <strong>タイプ:</strong> ${getRoomTypeName(found.type)}<br>
+        <strong>バイオーム:</strong> ${found.biome || '未設定'} (コミュニティ #${found.community_id})<br>
         <strong>1Fスタートからの距離:</strong> ${found.distance} 通路<br>
         <strong>Betweenness:</strong> ${found.betweenness.toFixed(4)}<br>
         <strong>切断点 (要衝):</strong> ${found.is_articulation ? 'YES ⚠️ (ボトルネック頂点)' : 'NO'}
@@ -144,6 +164,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       tooltip.classList.add('hidden');
     }
+
 
 
     drawDungeon();
@@ -286,6 +307,8 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
+    const colorMode = document.querySelector('input[name="colorMode"]:checked')?.value || 'role';
+
     // 2. Draw Rooms on Current Floor
     const floorRooms = currentDungeon.rooms.filter(r => r.floor === currentFloor);
     floorRooms.forEach(r => {
@@ -307,8 +330,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
       ctx.beginPath();
       ctx.arc(r.x, r.y, radius, 0, Math.PI * 2);
-      ctx.fillStyle = getRoomColor(r.type);
+      if (colorMode === 'community') {
+        ctx.fillStyle = communityColors[r.community_id % communityColors.length];
+      } else {
+        ctx.fillStyle = getRoomColor(r.type);
+      }
       ctx.fill();
+
 
       ctx.lineWidth = isHovered || isSelected ? 3 : 2;
       ctx.strokeStyle = isHovered || isSelected ? '#ffffff' : '#0f172a';

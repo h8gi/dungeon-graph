@@ -70,9 +70,18 @@ func TestGenerateMultiFloorDungeon(t *testing.T) {
 			articulationCount++
 		}
 	}
-	t.Logf("Detected Articulation Points count: %d", articulationCount)
+	// Verify Community Detection
+	communityMap := make(map[int]int)
+	for _, r := range d.Rooms {
+		if r.Biome == "" {
+			t.Errorf("room %d has empty Biome", r.ID)
+		}
+		communityMap[r.CommunityID]++
+	}
+	t.Logf("Detected Communities count: %d, distribution: %v", len(communityMap), communityMap)
 
 	t.Logf("Generated 3-Floor Dungeon: TotalRooms=%d, Edges=%d (InterFloor=%d), BossID=%d (floor=%d, dist=%d), KeyID=%d, MainPathLen=%d",
 		d.TotalRooms, len(d.Hallways), interFloorCount, d.BossID, bossRoom.Floor, bossRoom.Distance, d.KeyID, len(d.MainPath))
 }
+
 

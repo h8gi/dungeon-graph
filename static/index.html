@@ -59,13 +59,25 @@
         </div>
 
         <div class="panel-section">
-          <h2>表示・パスハイライト</h2>
-          <label class="toggle-control">
+          <h2>表示・カラーモード</h2>
+          <div class="color-mode-selector">
+            <label class="radio-label">
+              <input type="radio" name="colorMode" value="role" checked>
+              <span>部屋役割別 (Role)</span>
+            </label>
+            <label class="radio-label">
+              <input type="radio" name="colorMode" value="community">
+              <span>コミュニティ・バイオーム別 (Biome)</span>
+            </label>
+          </div>
+
+          <label class="toggle-control" style="margin-top: 0.85rem;">
             <input type="checkbox" id="showMainPath" checked>
             <span class="toggle-slider"></span>
             <span class="toggle-label">全階層最短ルートを点灯</span>
           </label>
         </div>
+
 
         <div class="panel-section legend-section">
           <h2>凡例（Graph 役割）</h2>
