@@ -184,6 +184,37 @@ func TestCentralityRoleAssignments(t *testing.T) {
 	t.Logf("Centrality Roles verified: Shop=%t, Rest=%t, GuardPost=%t", hasShop, hasRest, hasGuard)
 }
 
+func TestDirectedMaxFlowAnalysis(t *testing.T) {
+	cfg := GenerateConfig{
+		FloorCount:    3,
+		RoomsPerFloor: 10,
+		LoopRate:      0.3,
+	}
+	d, err := GenerateDungeon(cfg)
+	if err != nil {
+		t.Fatalf("GenerateDungeon failed: %v", err)
+	}
+
+	if !d.IsReachable {
+		t.Errorf("expected dungeon to be reachable (IsReachable = true)")
+	}
+
+	if d.MaxFlowValue <= 0 {
+		t.Errorf("expected positive MaxFlowValue, got %f", d.MaxFlowValue)
+	}
+
+	hasOneWay := false
+	for _, h := range d.Hallways {
+		if h.IsOneWay {
+			hasOneWay = true
+			break
+		}
+	}
+
+	t.Logf("Directed Flow Test: IsReachable=%t, MaxFlowValue=%.1f, HasOneWay=%t", d.IsReachable, d.MaxFlowValue, hasOneWay)
+}
+
+
 
 
 

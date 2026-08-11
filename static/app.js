@@ -18,8 +18,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const statRooms = document.getElementById('statRooms');
   const statEdges = document.getElementById('statEdges');
   const statPathLen = document.getElementById('statPathLen');
+  const statFlow = document.getElementById('statFlow');
   const roomDetails = document.getElementById('roomDetails');
   const detailsContent = document.getElementById('detailsContent');
+
 
   let currentDungeon = null;
   let currentFloor = 1;
@@ -230,8 +232,6 @@ document.addEventListener('DOMContentLoaded', () => {
       if (roomsOnFloor.some(r => r.type === 'boss')) badgeHtml += ' 🔴';
       if (roomsOnFloor.some(r => r.type === 'mid_boss')) badgeHtml += ' ⚔️';
       if (roomsOnFloor.some(r => r.type === 'gate')) badgeHtml += ' 🚪';
-      if (roomsOnFloor.some(r => r.type === 'shop')) badgeHtml += ' 🛍️';
-      if (roomsOnFloor.some(r => r.type === 'rest')) badgeHtml += ' ☕';
       if (roomsOnFloor.some(r => r.type === 'guard_post')) badgeHtml += ' 🛡️';
       if (roomsOnFloor.some(r => r.type === 'key')) badgeHtml += ' 🔑';
 
@@ -244,10 +244,36 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function updateStats() {
+
     if (!currentDungeon) return;
     statRooms.textContent = currentDungeon.total_rooms;
     statEdges.textContent = currentDungeon.hallways.length;
     statPathLen.textContent = currentDungeon.main_path ? currentDungeon.main_path.length - 1 : '-';
+    if (statFlow) {
+      if (currentDungeon.is_reachable) {
+        statFlow.innerHTML = `<span style="color:#22c55e; font-weight:600;">✅ PASS (MaxFlow: ${currentDungeon.max_flow_value})</span>`;
+      } else {
+        statFlow.innerHTML = `<span style="color:#ef4444; font-weight:600;">❌ UNREACHABLE</span>`;
+      }
+    }
+  }
+
+  function drawArrowHead(ctx, fromX, fromY, toX, toY, color) {
+    const headLen = 10;
+    const dx = toX - fromX;
+    const dy = toY - fromY;
+    const angle = Math.atan2(dy, dx);
+    const midX = (fromX + toX) / 2;
+    const midY = (fromY + toY) / 2;
+
+    ctx.beginPath();
+    ctx.moveTo(midX, midY);
+    ctx.lineTo(midX - headLen * Math.cos(angle - Math.PI / 6), midY - headLen * Math.sin(angle - Math.PI / 6));
+    ctx.moveTo(midX, midY);
+    ctx.lineTo(midX - headLen * Math.cos(angle + Math.PI / 6), midY - headLen * Math.sin(angle + Math.PI / 6));
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
   }
 
   function getRoomTypeName(type) {
@@ -284,9 +310,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-
   function drawDungeon() {
     if (!currentDungeon) return;
+
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     const showMainPath = showMainPathToggle.checked;
@@ -311,6 +337,10 @@ document.addEventListener('DOMContentLoaded', () => {
           ctx.lineWidth = 4;
           ctx.shadowColor = '#38bdf8';
           ctx.shadowBlur = 10;
+        } else if (h.is_one_way) {
+          ctx.strokeStyle = '#ec4899';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([5, 5]);
         } else {
           ctx.strokeStyle = '#273549';
           ctx.lineWidth = 2;
@@ -318,11 +348,16 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         ctx.stroke();
+        ctx.setLineDash([]);
         ctx.shadowBlur = 0;
+
+        if (h.is_one_way) {
+          drawArrowHead(ctx, r1.x, r1.y, r2.x, r2.y, '#ec4899');
       }
     });
 
     const colorMode = document.querySelector('input[name="colorMode"]:checked')?.value || 'role';
+
 
     // 2. Draw Rooms on Current Floor
     const floorRooms = currentDungeon.rooms.filter(r => r.floor === currentFloor);

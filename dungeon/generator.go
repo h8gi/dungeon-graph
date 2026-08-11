@@ -46,21 +46,26 @@ type Room struct {
 
 
 type Hallway struct {
-	From         int  `json:"from"`
-	To           int  `json:"to"`
-	IsMain       bool `json:"is_main"`
-	IsInterFloor bool `json:"is_inter_floor"` // 階層間を跨ぐ階段エッジ
+	From         int    `json:"from"`
+	To           int    `json:"to"`
+	IsMain       bool   `json:"is_main"`
+	IsInterFloor bool   `json:"is_inter_floor"` // 階層間を跨ぐ階段エッジ
+	IsOneWay     bool   `json:"is_one_way"`     // 一方通行（段差・ショートカット）
+	Type         string `json:"type"`           // "normal", "one_way", "warp"
 }
 
 type Dungeon struct {
-	Rooms      []Room    `json:"rooms"`
-	Hallways   []Hallway `json:"hallways"`
-	MainPath   []int     `json:"main_path"` // スタートからボスへのノード順パス
-	BossID     int       `json:"boss_id"`
-	KeyID      int       `json:"key_id"`
-	FloorCount int       `json:"floor_count"`
-	TotalRooms int       `json:"total_rooms"`
+	Rooms        []Room    `json:"rooms"`
+	Hallways     []Hallway `json:"hallways"`
+	MainPath     []int     `json:"main_path"` // スタートからボスへのノード順パス
+	BossID       int       `json:"boss_id"`
+	KeyID        int       `json:"key_id"`
+	FloorCount   int       `json:"floor_count"`
+	TotalRooms   int       `json:"total_rooms"`
+	MaxFlowValue float64   `json:"max_flow_value"`
+	IsReachable  bool      `json:"is_reachable"`
 }
+
 
 type GenerateConfig struct {
 	FloorCount    int     `json:"floor_count"`     // 1 ~ 5
@@ -567,29 +572,70 @@ func GenerateDungeon(cfg GenerateConfig) (*Dungeon, error) {
 
 
 
-	// Construct Response
+	// Construct Response & Analyze Directed Graph Flow
 	var hallways []Hallway
+	var directedEdges []igraph.Edge
+
 	for _, e := range allSelectedEdges {
 		u, v := e.From, e.To
 		key := fmtEdgeKey(u, v)
+		isMain := mainEdgeSet[key]
+		isInter := interFloorEdgeSet[key]
+
+		isOneWay := false
+		hType := "normal"
+
+		// Non-main and non-stair edges have a chance to be a one-way shortcut/jump
+		if !isMain && !isInter && rng.Float64() < 0.35 {
+			isOneWay = true
+			hType = "one_way"
+		}
+
 		hallways = append(hallways, Hallway{
-			From:         e.From,
-			To:           e.To,
-			IsMain:       mainEdgeSet[key],
-			IsInterFloor: interFloorEdgeSet[key],
+			From:         u,
+			To:           v,
+			IsMain:       isMain,
+			IsInterFloor: isInter,
+			IsOneWay:     isOneWay,
+			Type:         hType,
 		})
+
+		// Add edges to directed graph
+		directedEdges = append(directedEdges, igraph.Edge{From: u, To: v})
+		if !isOneWay {
+			directedEdges = append(directedEdges, igraph.Edge{From: v, To: u})
+		}
+	}
+
+	// Flow Analysis on Directed Graph using igraph MaxFlow
+	flowGraph, err := igraph.NewGraphFromEdges(totalRooms, directedEdges, true)
+	maxFlowVal := 0.0
+	isReachable := false
+
+	if err == nil {
+		defer flowGraph.Close()
+		flowRes, err := flowGraph.MaxFlow(0, bossID, nil)
+		if err == nil {
+			maxFlowVal = flowRes.Value
+			if maxFlowVal > 0 {
+				isReachable = true
+			}
+		}
 	}
 
 	return &Dungeon{
-		Rooms:      rooms,
-		Hallways:   hallways,
-		MainPath:   mainPath,
-		BossID:     bossID,
-		KeyID:      keyID,
-		FloorCount: cfg.FloorCount,
-		TotalRooms: totalRooms,
+		Rooms:        rooms,
+		Hallways:     hallways,
+		MainPath:     mainPath,
+		BossID:       bossID,
+		KeyID:        keyID,
+		FloorCount:   cfg.FloorCount,
+		TotalRooms:   totalRooms,
+		MaxFlowValue: maxFlowVal,
+		IsReachable:  isReachable,
 	}, nil
 }
+
 
 func fmtEdgeKey(u, v int) string {
 	if u > v {

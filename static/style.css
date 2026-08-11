@@ -299,6 +299,8 @@ input[type="range"] {
 .dot-stairs-down { background-color: var(--color-stairs-down); }
 .dot-treasure { background-color: var(--color-treasure); }
 .dot-normal { background-color: var(--color-normal); }
+.dot-one-way { background-color: #ec4899; }
+
 
 
 
