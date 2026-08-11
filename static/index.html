@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Go-igraph Dungeon Generator</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <div class="logo">
+        <span class="logo-icon">🏰</span>
+        <h1>Graph Dungeon Generator</h1>
+        <span class="badge">Powered by go-igraph</span>
+      </div>
+      <p class="subtitle">グラフ理論（最小全域木・最短経路・媒介中心性）によるプロシージャル・ダンジョン生成</p>
+    </header>
+
+    <main class="app-main">
+      <!-- Control Sidebar -->
+      <aside class="control-panel">
+        <div class="panel-section">
+          <h2>ダンジョン設定</h2>
+          
+          <div class="control-group">
+            <label for="roomCount">部屋の数: <span id="roomCountVal">25</span></label>
+            <input type="range" id="roomCount" min="8" max="60" value="25" step="1">
+          </div>
+
+          <div class="control-group">
+            <label for="loopRate">ループ経路率: <span id="loopRateVal">20%</span></label>
+            <input type="range" id="loopRate" min="0" max="0.5" value="0.2" step="0.05">
+          </div>
+
+          <button id="generateBtn" class="btn btn-primary">
+            <span class="btn-icon">⚡</span> 新しいダンジョンを生成
+          </button>
+        </div>
+
+        <div class="panel-section">
+          <h2>表示・パスハイライト</h2>
+          <label class="toggle-control">
+            <input type="checkbox" id="showMainPath" checked>
+            <span class="toggle-slider"></span>
+            <span class="toggle-label">最短脱出ルートを点灯</span>
+          </label>
+        </div>
+
+        <div class="panel-section legend-section">
+          <h2>凡例（Graph 役割）</h2>
+          <ul class="legend-list">
+            <li><span class="dot dot-start"></span> <strong>スタート部屋</strong> (ID: 0)</li>
+            <li><span class="dot dot-boss"></span> <strong>ボス部屋</strong> (最長距離ノード)</li>
+            <li><span class="dot dot-key"></span> <strong>鍵部屋</strong> (最高媒介中心性)</li>
+            <li><span class="dot dot-treasure"></span> <strong>宝箱部屋</strong> (行き止まり/葉ノード)</li>
+            <li><span class="dot dot-normal"></span> <strong>通常部屋</strong></li>
+          </ul>
+        </div>
+
+        <div id="roomDetails" class="panel-section details-section hidden">
+          <h2>部屋の詳細</h2>
+          <div id="detailsContent">部屋をクリックまたはホバーしてください</div>
+        </div>
+      </aside>
+
+      <!-- Main Canvas Area -->
+      <section class="canvas-container">
+        <div class="canvas-wrapper">
+          <canvas id="dungeonCanvas" width="800" height="600"></canvas>
+          <div id="tooltip" class="tooltip hidden"></div>
+        </div>
+        <div class="stats-bar">
+          <div class="stat-item">
+            <span class="stat-label">総部屋数</span>
+            <span id="statRooms" class="stat-value">-</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">通路数 (Edges)</span>
+            <span id="statEdges" class="stat-value">-</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">ボスまでの距離</span>
+            <span id="statPathLen" class="stat-value">-</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

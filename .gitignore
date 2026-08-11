@@ -1,0 +1,13 @@
+# Binaries
+dungeon-server
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Test & coverage
+*.out
+
+# OS files
+.DS_Store
+Thumbs.db
