@@ -120,11 +120,14 @@ document.addEventListener('DOMContentLoaded', () => {
       if (found.type === 'stairs_up') stairActionMsg = '<br><span style="color:#38bdf8;">👉 クリックで上の階へ移動</span>';
       if (found.type === 'stairs_down') stairActionMsg = '<br><span style="color:#f97316;">👉 クリックで下の階へ移動</span>';
 
+      const artMsg = found.is_articulation ? '<br><span style="color:#f43f5e; font-weight:600;">⚠️ 切断点 (Articulation Point)</span>' : '';
+
       tooltip.innerHTML = `
         <strong>部屋 #${found.id}</strong> (${found.floor}F)<br>
         タイプ: ${getRoomTypeName(found.type)}<br>
         1Fスタートからの距離: ${found.distance} 通路<br>
         Betweenness: ${found.betweenness.toFixed(3)}
+        ${artMsg}
         ${stairActionMsg}
       `;
 
@@ -134,12 +137,14 @@ document.addEventListener('DOMContentLoaded', () => {
         <strong>階層:</strong> ${found.floor}F<br>
         <strong>タイプ:</strong> ${getRoomTypeName(found.type)}<br>
         <strong>1Fスタートからの距離:</strong> ${found.distance} 通路<br>
-        <strong>Betweenness:</strong> ${found.betweenness.toFixed(4)}
+        <strong>Betweenness:</strong> ${found.betweenness.toFixed(4)}<br>
+        <strong>切断点 (要衝):</strong> ${found.is_articulation ? 'YES ⚠️ (ボトルネック頂点)' : 'NO'}
         ${stairActionMsg}
       `;
     } else {
       tooltip.classList.add('hidden');
     }
+
 
     drawDungeon();
   });
@@ -197,6 +202,8 @@ document.addEventListener('DOMContentLoaded', () => {
       let badgeHtml = '';
       if (roomsOnFloor.some(r => r.type === 'start')) badgeHtml += ' 🟢';
       if (roomsOnFloor.some(r => r.type === 'boss')) badgeHtml += ' 🔴';
+      if (roomsOnFloor.some(r => r.type === 'mid_boss')) badgeHtml += ' ⚔️';
+      if (roomsOnFloor.some(r => r.type === 'gate')) badgeHtml += ' 🚪';
       if (roomsOnFloor.some(r => r.type === 'key')) badgeHtml += ' 🔑';
 
       btn.innerHTML = `${f}F${badgeHtml}`;
@@ -218,6 +225,8 @@ document.addEventListener('DOMContentLoaded', () => {
     switch (type) {
       case 'start': return '🟢 スタート (1F)';
       case 'boss': return '🔴 最上階ボス部屋';
+      case 'mid_boss': return '⚔️ 中ボス部屋 (要衝)';
+      case 'gate': return '🚪 関門・扉 (切断点)';
       case 'key': return '🔑 鍵部屋';
       case 'stairs_up': return '🪜 上り階段 ▲';
       case 'stairs_down': return '🪜 下り階段 ▼';
@@ -230,6 +239,8 @@ document.addEventListener('DOMContentLoaded', () => {
     switch (type) {
       case 'start': return '#22c55e';
       case 'boss': return '#ef4444';
+      case 'mid_boss': return '#f43f5e';
+      case 'gate': return '#f59e0b';
       case 'key': return '#eab308';
       case 'stairs_up': return '#3b82f6';
       case 'stairs_down': return '#f97316';
@@ -281,7 +292,18 @@ document.addEventListener('DOMContentLoaded', () => {
       const isHovered = hoveredRoom && hoveredRoom.id === r.id;
       const isSelected = selectedRoom && selectedRoom.id === r.id;
       const isStairs = r.type === 'stairs_up' || r.type === 'stairs_down';
-      const radius = isHovered || isSelected ? 16 : (r.type === 'start' || r.type === 'boss' || isStairs ? 14 : 11);
+      const radius = isHovered || isSelected ? 16 : (r.type === 'start' || r.type === 'boss' || r.type === 'mid_boss' || isStairs ? 14 : 11);
+
+      // Highlight Articulation Point Ring
+      if (r.is_articulation) {
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, radius + 4, 0, Math.PI * 2);
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([3, 3]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
 
       ctx.beginPath();
       ctx.arc(r.x, r.y, radius, 0, Math.PI * 2);
@@ -306,6 +328,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
   }
+
 
   generateDungeon();
 });

@@ -22,6 +22,7 @@ func ExportGraphML(d *Dungeon) (string, error) {
 	sb.WriteString("  <key id=\"y\" for=\"node\" attr.name=\"y\" attr.type=\"double\"/>\n")
 	sb.WriteString("  <key id=\"distance\" for=\"node\" attr.name=\"distance\" attr.type=\"int\"/>\n")
 	sb.WriteString("  <key id=\"betweenness\" for=\"node\" attr.name=\"betweenness\" attr.type=\"double\"/>\n")
+	sb.WriteString("  <key id=\"is_articulation\" for=\"node\" attr.name=\"is_articulation\" attr.type=\"boolean\"/>\n")
 
 	// Keys for Edge attributes
 	sb.WriteString("  <key id=\"is_main\" for=\"edge\" attr.name=\"is_main\" attr.type=\"boolean\"/>\n")
@@ -38,6 +39,7 @@ func ExportGraphML(d *Dungeon) (string, error) {
 		sb.WriteString(fmt.Sprintf("      <data key=\"y\">%.2f</data>\n", r.Y))
 		sb.WriteString(fmt.Sprintf("      <data key=\"distance\">%d</data>\n", r.Distance))
 		sb.WriteString(fmt.Sprintf("      <data key=\"betweenness\">%.4f</data>\n", r.Betweenness))
+		sb.WriteString(fmt.Sprintf("      <data key=\"is_articulation\">%t</data>\n", r.IsArticulation))
 		sb.WriteString("    </node>\n")
 	}
 
@@ -57,15 +59,15 @@ func ExportGraphML(d *Dungeon) (string, error) {
 
 // TiledMap represents a simplified Tiled Map JSON structure compatible with game engines.
 type TiledMap struct {
-	Width       int          `json:"width"`
-	Height      int          `json:"height"`
-	TileWidth   int          `json:"tilewidth"`
-	TileHeight  int          `json:"tileheight"`
-	Orientation string       `json:"orientation"`
-	RenderOrder string       `json:"renderorder"`
-	Version     string       `json:"version"`
-	TiledVersion string      `json:"tiledversion"`
-	Layers      []TiledLayer `json:"layers"`
+	Width        int          `json:"width"`
+	Height       int          `json:"height"`
+	TileWidth    int          `json:"tilewidth"`
+	TileHeight   int          `json:"tileheight"`
+	Orientation  string       `json:"orientation"`
+	RenderOrder  string       `json:"renderorder"`
+	Version      string       `json:"version"`
+	TiledVersion string       `json:"tiledversion"`
+	Layers       []TiledLayer `json:"layers"`
 }
 
 type TiledLayer struct {
@@ -113,10 +115,12 @@ func ExportTiledJSON(d *Dungeon) ([]byte, error) {
 				{Name: "floor", Type: "int", Value: r.Floor},
 				{Name: "distance", Type: "int", Value: r.Distance},
 				{Name: "betweenness", Type: "float", Value: r.Betweenness},
+				{Name: "is_articulation", Type: "bool", Value: r.IsArticulation},
 			},
 		}
 		objects = append(objects, obj)
 	}
+
 
 	tiledMap := TiledMap{
 		Width:        25,

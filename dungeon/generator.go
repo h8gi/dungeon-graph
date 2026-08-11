@@ -15,6 +15,8 @@ type RoomType string
 const (
 	RoomStart      RoomType = "start"
 	RoomBoss       RoomType = "boss"
+	RoomMidBoss    RoomType = "mid_boss"
+	RoomGate       RoomType = "gate"
 	RoomKey        RoomType = "key"
 	RoomTreasure   RoomType = "treasure"
 	RoomStairsUp   RoomType = "stairs_up"
@@ -23,14 +25,16 @@ const (
 )
 
 type Room struct {
-	ID          int      `json:"id"`
-	Floor       int      `json:"floor"` // 1-indexed
-	X           float64  `json:"x"`
-	Y           float64  `json:"y"`
-	Type        RoomType `json:"type"`
-	Distance    int      `json:"distance"`
-	Betweenness float64  `json:"betweenness"`
+	ID             int      `json:"id"`
+	Floor          int      `json:"floor"` // 1-indexed
+	X              float64  `json:"x"`
+	Y              float64  `json:"y"`
+	Type           RoomType `json:"type"`
+	Distance       int      `json:"distance"`
+	Betweenness    float64  `json:"betweenness"`
+	IsArticulation bool     `json:"is_articulation"`
 }
+
 
 type Hallway struct {
 	From         int  `json:"from"`
@@ -256,11 +260,73 @@ func GenerateDungeon(cfg GenerateConfig) (*Dungeon, error) {
 	rooms[0].Type = RoomStart
 	rooms[bossID].Type = RoomBoss
 
-	// Find Key Room: Vertex with highest Betweenness (excluding start, boss, stairs)
+	// Find Unified Shortest Path from Start (0) to Top-Floor Boss
+	path, err := unifiedGraph.ShortestPath(0, bossID, igraph.PathOptions{})
+	var mainPath []int
+	mainEdgeSet := make(map[string]bool)
+
+	if err == nil && path.Found {
+		mainPath = path.Vertices
+		for i := 0; i < len(mainPath)-1; i++ {
+			u, v := mainPath[i], mainPath[i+1]
+			mainEdgeSet[fmtEdgeKey(u, v)] = true
+		}
+	}
+
+	// Detect Articulation Points (Cut Vertices) using igraph
+	artPoints, err := unifiedGraph.ArticulationPoints()
+	artPointSet := make(map[int]bool)
+	if err == nil {
+		for _, id := range artPoints {
+			if id >= 0 && id < totalRooms {
+				rooms[id].IsArticulation = true
+				artPointSet[id] = true
+			}
+		}
+	}
+
+	// Assign MidBoss Room: Articulation Point on Main Path (preferably with high Betweenness)
+	midBossID := -1
+	bestMidBossScore := -1.0
+	for _, id := range mainPath {
+		if id == 0 || id == bossID || rooms[id].Type == RoomStairsUp || rooms[id].Type == RoomStairsDown {
+			continue
+		}
+		if artPointSet[id] {
+			if rooms[id].Betweenness > bestMidBossScore {
+				bestMidBossScore = rooms[id].Betweenness
+				midBossID = id
+			}
+		}
+	}
+	// Fallback if no Articulation Point found on main path
+	if midBossID == -1 && len(mainPath) > 2 {
+		for _, id := range mainPath {
+			if id == 0 || id == bossID || rooms[id].Type == RoomStairsUp || rooms[id].Type == RoomStairsDown {
+				continue
+			}
+			if rooms[id].Betweenness > bestMidBossScore {
+				bestMidBossScore = rooms[id].Betweenness
+				midBossID = id
+			}
+		}
+	}
+	if midBossID != -1 {
+		rooms[midBossID].Type = RoomMidBoss
+	}
+
+	// Assign Gate Rooms: Remaining Articulation Points that are Normal rooms
+	for id := range artPointSet {
+		if rooms[id].Type == RoomNormal {
+			rooms[id].Type = RoomGate
+		}
+	}
+
+	// Find Key Room: Vertex with highest Betweenness (excluding start, boss, midboss, gate, stairs)
 	keyID := -1
 	maxBetweenness := -1.0
 	for i := 1; i < totalRooms; i++ {
-		if i == bossID || rooms[i].Type == RoomStairsUp || rooms[i].Type == RoomStairsDown {
+		if rooms[i].Type != RoomNormal {
 			continue
 		}
 		if rooms[i].Betweenness > maxBetweenness {
@@ -283,18 +349,6 @@ func GenerateDungeon(cfg GenerateConfig) (*Dungeon, error) {
 		}
 	}
 
-	// 6. Find Unified Shortest Path from Start (0) to Top-Floor Boss
-	path, err := unifiedGraph.ShortestPath(0, bossID, igraph.PathOptions{})
-	var mainPath []int
-	mainEdgeSet := make(map[string]bool)
-
-	if err == nil && path.Found {
-		mainPath = path.Vertices
-		for i := 0; i < len(mainPath)-1; i++ {
-			u, v := mainPath[i], mainPath[i+1]
-			mainEdgeSet[fmtEdgeKey(u, v)] = true
-		}
-	}
 
 	// Construct Response
 	var hallways []Hallway

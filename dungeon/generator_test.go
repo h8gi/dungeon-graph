@@ -63,6 +63,16 @@ func TestGenerateMultiFloorDungeon(t *testing.T) {
 		t.Errorf("expected Floor 1 to have Stairs Up to Floor 2")
 	}
 
+	// Verify Articulation Points detection
+	articulationCount := 0
+	for _, r := range d.Rooms {
+		if r.IsArticulation {
+			articulationCount++
+		}
+	}
+	t.Logf("Detected Articulation Points count: %d", articulationCount)
+
 	t.Logf("Generated 3-Floor Dungeon: TotalRooms=%d, Edges=%d (InterFloor=%d), BossID=%d (floor=%d, dist=%d), KeyID=%d, MainPathLen=%d",
 		d.TotalRooms, len(d.Hallways), interFloorCount, d.BossID, bossRoom.Floor, bossRoom.Distance, d.KeyID, len(d.MainPath))
 }
+

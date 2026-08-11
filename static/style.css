@@ -9,11 +9,14 @@
   
   --color-start: #22c55e;
   --color-boss: #ef4444;
+  --color-mid-boss: #f43f5e;
+  --color-gate: #f59e0b;
   --color-key: #eab308;
   --color-stairs-up: #3b82f6;
   --color-stairs-down: #f97316;
   --color-treasure: #a855f7;
   --color-normal: #64748b;
+
   --color-edge: #334155;
   --color-edge-main: #38bdf8;
 }
@@ -243,11 +246,14 @@ input[type="range"] {
 
 .dot-start { background-color: var(--color-start); }
 .dot-boss { background-color: var(--color-boss); }
+.dot-mid-boss { background-color: var(--color-mid-boss); }
+.dot-gate { background-color: var(--color-gate); }
 .dot-key { background-color: var(--color-key); }
 .dot-stairs-up { background-color: var(--color-stairs-up); }
 .dot-stairs-down { background-color: var(--color-stairs-down); }
 .dot-treasure { background-color: var(--color-treasure); }
 .dot-normal { background-color: var(--color-normal); }
+
 
 /* Floor Tabs Bar */
 .floor-tabs-bar {
