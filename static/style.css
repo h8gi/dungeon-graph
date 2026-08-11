@@ -10,6 +10,8 @@
   --color-start: #22c55e;
   --color-boss: #ef4444;
   --color-key: #eab308;
+  --color-stairs-up: #3b82f6;
+  --color-stairs-down: #f97316;
   --color-treasure: #a855f7;
   --color-normal: #64748b;
   --color-edge: #334155;
@@ -222,8 +224,54 @@ input[type="range"] {
 .dot-start { background-color: var(--color-start); }
 .dot-boss { background-color: var(--color-boss); }
 .dot-key { background-color: var(--color-key); }
+.dot-stairs-up { background-color: var(--color-stairs-up); }
+.dot-stairs-down { background-color: var(--color-stairs-down); }
 .dot-treasure { background-color: var(--color-treasure); }
 .dot-normal { background-color: var(--color-normal); }
+
+/* Floor Tabs Bar */
+.floor-tabs-bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background-color: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  padding: 0.6rem 1rem;
+}
+
+.floor-tabs-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.floor-tabs {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.floor-tab {
+  padding: 0.4rem 0.85rem;
+  border-radius: 6px;
+  background: #273549;
+  color: var(--text-main);
+  border: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: 'Fira Code', monospace;
+}
+
+.floor-tab:hover {
+  background: #334155;
+}
+
+.floor-tab.active {
+  background: var(--accent-primary);
+  color: #0f172a;
+}
 
 /* Canvas Area */
 .canvas-container {
@@ -279,7 +327,7 @@ input[type="range"] {
 
 .tooltip {
   position: absolute;
-  background: rgba(15, 23, 42, 0.9);
+  background: rgba(15, 23, 42, 0.95);
   border: 1px solid var(--panel-border);
   color: var(--text-main);
   padding: 0.5rem 0.75rem;

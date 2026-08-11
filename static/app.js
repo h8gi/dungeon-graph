@@ -1,12 +1,15 @@
 document.addEventListener('DOMContentLoaded', () => {
   const canvas = document.getElementById('dungeonCanvas');
   const ctx = canvas.getContext('2d');
-  const roomCountInput = document.getElementById('roomCount');
-  const roomCountVal = document.getElementById('roomCountVal');
+  const floorCountInput = document.getElementById('floorCount');
+  const floorCountVal = document.getElementById('floorCountVal');
+  const roomsPerFloorInput = document.getElementById('roomsPerFloor');
+  const roomsPerFloorVal = document.getElementById('roomsPerFloorVal');
   const loopRateInput = document.getElementById('loopRate');
   const loopRateVal = document.getElementById('loopRateVal');
   const generateBtn = document.getElementById('generateBtn');
   const showMainPathToggle = document.getElementById('showMainPath');
+  const floorTabsContainer = document.getElementById('floorTabs');
   const tooltip = document.getElementById('tooltip');
 
   const statRooms = document.getElementById('statRooms');
@@ -16,12 +19,16 @@ document.addEventListener('DOMContentLoaded', () => {
   const detailsContent = document.getElementById('detailsContent');
 
   let currentDungeon = null;
+  let currentFloor = 1;
   let hoveredRoom = null;
-  let animTime = 0;
 
-  // Slider value listeners
-  roomCountInput.addEventListener('input', (e) => {
-    roomCountVal.textContent = e.target.value;
+  // Slider Listeners
+  floorCountInput.addEventListener('input', (e) => {
+    floorCountVal.textContent = e.target.value;
+  });
+
+  roomsPerFloorInput.addEventListener('input', (e) => {
+    roomsPerFloorVal.textContent = e.target.value;
   });
 
   loopRateInput.addEventListener('input', (e) => {
@@ -40,8 +47,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const mouseX = e.clientX - rect.left;
     const mouseY = e.clientY - rect.top;
 
+    // Filter rooms on current floor
+    const floorRooms = currentDungeon.rooms.filter(r => r.floor === currentFloor);
     let found = null;
-    for (const room of currentDungeon.rooms) {
+
+    for (const room of floorRooms) {
       const dist = Math.hypot(room.x - mouseX, room.y - mouseY);
       if (dist <= 18) {
         found = room;
@@ -55,16 +65,18 @@ document.addEventListener('DOMContentLoaded', () => {
       tooltip.style.left = `${mouseX + 15}px`;
       tooltip.style.top = `${mouseY + 15}px`;
       tooltip.innerHTML = `
-        <strong>部屋 #${found.id}</strong> (${getRoomTypeName(found.type)})<br>
-        距離: ${found.distance}<br>
-        媒介中心性: ${found.betweenness.toFixed(3)}
+        <strong>部屋 #${found.id}</strong> (階層 ${found.floor}F)<br>
+        タイプ: ${getRoomTypeName(found.type)}<br>
+        スタート(1F)からの全階層距離: ${found.distance}<br>
+        Betweenness: ${found.betweenness.toFixed(3)}
       `;
 
       roomDetails.classList.remove('hidden');
       detailsContent.innerHTML = `
         <strong>ID:</strong> #${found.id}<br>
+        <strong>階層:</strong> ${found.floor}F<br>
         <strong>タイプ:</strong> ${getRoomTypeName(found.type)}<br>
-        <strong>スタートからの距離:</strong> ${found.distance} 通路<br>
+        <strong>1Fスタートからの距離:</strong> ${found.distance} 通路<br>
         <strong>Betweenness:</strong> ${found.betweenness.toFixed(4)}
       `;
     } else {
@@ -76,14 +88,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function generateDungeon() {
     generateBtn.disabled = true;
-    generateBtn.innerHTML = '⚡ 生成中...';
+    generateBtn.innerHTML = '⚡ 階層生成中...';
 
     try {
       const resp = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          room_count: parseInt(roomCountInput.value),
+          floor_count: parseInt(floorCountInput.value),
+          rooms_per_floor: parseInt(roomsPerFloorInput.value),
           loop_rate: parseFloat(loopRateInput.value)
         })
       });
@@ -91,6 +104,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!resp.ok) throw new Error('API Error');
 
       currentDungeon = await resp.json();
+      currentFloor = 1; // Reset to 1F on new generation
+      renderFloorTabs();
       updateStats();
       drawDungeon();
     } catch (err) {
@@ -101,18 +116,39 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function renderFloorTabs() {
+    if (!currentDungeon) return;
+    floorTabsContainer.innerHTML = '';
+
+    for (let f = 1; f <= currentDungeon.floor_count; f++) {
+      const btn = document.createElement('button');
+      btn.className = `floor-tab ${f === currentFloor ? 'active' : ''}`;
+      btn.textContent = `${f}F`;
+      btn.addEventListener('click', () => {
+        currentFloor = f;
+        document.querySelectorAll('.floor-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        hoveredRoom = null;
+        drawDungeon();
+      });
+      floorTabsContainer.appendChild(btn);
+    }
+  }
+
   function updateStats() {
     if (!currentDungeon) return;
-    statRooms.textContent = currentDungeon.rooms.length;
+    statRooms.textContent = currentDungeon.total_rooms;
     statEdges.textContent = currentDungeon.hallways.length;
     statPathLen.textContent = currentDungeon.main_path ? currentDungeon.main_path.length - 1 : '-';
   }
 
   function getRoomTypeName(type) {
     switch (type) {
-      case 'start': return '🟢 スタート';
-      case 'boss': return '🔴 ボス部屋';
+      case 'start': return '🟢 スタート (1F)';
+      case 'boss': return '🔴 最上階ボス部屋';
       case 'key': return '🔑 鍵部屋';
+      case 'stairs_up': return '🪜 上り階段';
+      case 'stairs_down': return '🪜 下り階段';
       case 'treasure': return '🎁 宝箱部屋';
       default: return '⚪ 通常部屋';
     }
@@ -123,6 +159,8 @@ document.addEventListener('DOMContentLoaded', () => {
       case 'start': return '#22c55e';
       case 'boss': return '#ef4444';
       case 'key': return '#eab308';
+      case 'stairs_up': return '#3b82f6';
+      case 'stairs_down': return '#f97316';
       case 'treasure': return '#a855f7';
       default: return '#64748b';
     }
@@ -136,7 +174,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const roomMap = new Map();
     currentDungeon.rooms.forEach(r => roomMap.set(r.id, r));
 
-    // 1. Draw Hallways (Edges)
+    // 1. Draw Hallways on Current Floor (and inter-floor stair indicators)
     currentDungeon.hallways.forEach(h => {
       const r1 = roomMap.get(h.from);
       const r2 = roomMap.get(h.to);
@@ -144,29 +182,34 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const isMainPathEdge = showMainPath && h.is_main;
 
-      ctx.beginPath();
-      ctx.moveTo(r1.x, r1.y);
-      ctx.lineTo(r2.x, r2.y);
+      // Draw normal intra-floor hallway on active floor
+      if (r1.floor === currentFloor && r2.floor === currentFloor) {
+        ctx.beginPath();
+        ctx.moveTo(r1.x, r1.y);
+        ctx.lineTo(r2.x, r2.y);
 
-      if (isMainPathEdge) {
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 4;
-        ctx.shadowColor = '#38bdf8';
-        ctx.shadowBlur = 10;
-      } else {
-        ctx.strokeStyle = '#273549';
-        ctx.lineWidth = 2;
+        if (isMainPathEdge) {
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 4;
+          ctx.shadowColor = '#38bdf8';
+          ctx.shadowBlur = 10;
+        } else {
+          ctx.strokeStyle = '#273549';
+          ctx.lineWidth = 2;
+          ctx.shadowBlur = 0;
+        }
+
+        ctx.stroke();
         ctx.shadowBlur = 0;
       }
-
-      ctx.stroke();
-      ctx.shadowBlur = 0; // reset
     });
 
-    // 2. Draw Rooms (Nodes)
-    currentDungeon.rooms.forEach(r => {
+    // 2. Draw Rooms on Current Floor
+    const floorRooms = currentDungeon.rooms.filter(r => r.floor === currentFloor);
+    floorRooms.forEach(r => {
       const isHovered = hoveredRoom && hoveredRoom.id === r.id;
-      const radius = isHovered ? 16 : (r.type === 'start' || r.type === 'boss' ? 14 : 11);
+      const isStairs = r.type === 'stairs_up' || r.type === 'stairs_down';
+      const radius = isHovered ? 16 : (r.type === 'start' || r.type === 'boss' || isStairs ? 14 : 11);
 
       ctx.beginPath();
       ctx.arc(r.x, r.y, radius, 0, Math.PI * 2);
@@ -177,25 +220,21 @@ document.addEventListener('DOMContentLoaded', () => {
       ctx.strokeStyle = isHovered ? '#ffffff' : '#0f172a';
       ctx.stroke();
 
-      // Room ID label inside
+      // Room ID label or Stair Emoji
       ctx.fillStyle = '#ffffff';
-      ctx.font = '600 10px "Fira Code", monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(r.id, r.x, r.y);
+      if (isStairs) {
+        ctx.font = '12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(r.type === 'stairs_up' ? '▲' : '▼', r.x, r.y);
+      } else {
+        ctx.font = '600 10px "Fira Code", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(r.id, r.x, r.y);
+      }
     });
   }
 
-  // Animation Loop for subtle glow or pulse effect
-  function loop() {
-    animTime += 0.05;
-    if (currentDungeon && showMainPathToggle.checked) {
-      drawDungeon();
-    }
-    requestAnimationFrame(loop);
-  }
-
-  // Initial Generation
   generateDungeon();
-  requestAnimationFrame(loop);
 });

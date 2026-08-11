@@ -13,15 +13,18 @@ import (
 type RoomType string
 
 const (
-	RoomStart    RoomType = "start"
-	RoomBoss     RoomType = "boss"
-	RoomKey      RoomType = "key"
-	RoomTreasure RoomType = "treasure"
-	RoomNormal   RoomType = "normal"
+	RoomStart      RoomType = "start"
+	RoomBoss       RoomType = "boss"
+	RoomKey        RoomType = "key"
+	RoomTreasure   RoomType = "treasure"
+	RoomStairsUp   RoomType = "stairs_up"
+	RoomStairsDown RoomType = "stairs_down"
+	RoomNormal     RoomType = "normal"
 )
 
 type Room struct {
 	ID          int      `json:"id"`
+	Floor       int      `json:"floor"` // 1-indexed
 	X           float64  `json:"x"`
 	Y           float64  `json:"y"`
 	Type        RoomType `json:"type"`
@@ -30,193 +33,231 @@ type Room struct {
 }
 
 type Hallway struct {
-	From   int  `json:"from"`
-	To     int  `json:"to"`
-	IsMain bool `json:"is_main"` // ショートパスの一部かどうか
+	From         int  `json:"from"`
+	To           int  `json:"to"`
+	IsMain       bool `json:"is_main"`
+	IsInterFloor bool `json:"is_inter_floor"` // 階層間を跨ぐ階段エッジ
 }
 
 type Dungeon struct {
-	Rooms     []Room    `json:"rooms"`
-	Hallways  []Hallway `json:"hallways"`
-	MainPath  []int     `json:"main_path"` // スタートからボスへのノード順パス
-	BossID    int       `json:"boss_id"`
-	KeyID     int       `json:"key_id"`
-	RoomCount int       `json:"room_count"`
+	Rooms      []Room    `json:"rooms"`
+	Hallways   []Hallway `json:"hallways"`
+	MainPath   []int     `json:"main_path"` // スタートからボスへのノード順パス
+	BossID     int       `json:"boss_id"`
+	KeyID      int       `json:"key_id"`
+	FloorCount int       `json:"floor_count"`
+	TotalRooms int       `json:"total_rooms"`
 }
 
 type GenerateConfig struct {
-	RoomCount int     `json:"room_count"`
-	LoopRate  float64 `json:"loop_rate"` // 0.0 ~ 0.5
+	FloorCount    int     `json:"floor_count"`     // 1 ~ 5
+	RoomsPerFloor int     `json:"rooms_per_floor"` // 5 ~ 30
+	LoopRate      float64 `json:"loop_rate"`       // 0.0 ~ 0.5
 }
 
-// GenerateDungeon generates a dungeon using go-igraph algorithms.
+// GenerateDungeon generates a multi-floor dungeon using go-igraph algorithms.
 func GenerateDungeon(cfg GenerateConfig) (*Dungeon, error) {
-	if cfg.RoomCount < 5 {
-		cfg.RoomCount = 5
+	if cfg.FloorCount < 1 {
+		cfg.FloorCount = 1
 	}
-	if cfg.RoomCount > 100 {
-		cfg.RoomCount = 100
+	if cfg.FloorCount > 5 {
+		cfg.FloorCount = 5
+	}
+	if cfg.RoomsPerFloor < 5 {
+		cfg.RoomsPerFloor = 5
+	}
+	if cfg.RoomsPerFloor > 30 {
+		cfg.RoomsPerFloor = 30
 	}
 
+	totalRooms := cfg.FloorCount * cfg.RoomsPerFloor
 	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
 
-	// 1. Generate room positions in a 2D layout (with Poisson-disc like distribution)
-	rooms := make([]Room, cfg.RoomCount)
+	rooms := make([]Room, totalRooms)
 	width := 800.0
 	height := 600.0
 	margin := 50.0
 
-	for i := 0; i < cfg.RoomCount; i++ {
-		rooms[i] = Room{
-			ID:   i,
-			X:    margin + rng.Float64()*(width-2*margin),
-			Y:    margin + rng.Float64()*(height-2*margin),
-			Type: RoomNormal,
-		}
-	}
-
-	// 2. Build potential candidate connections (edges) based on 2D proximity
-	type candidateEdge struct {
-		from, to int
-		dist     float64
-	}
-	var candidates []candidateEdge
-	edgeMap := make(map[string]bool)
-
-	for i := 0; i < cfg.RoomCount; i++ {
-		type neighbor struct {
-			id   int
-			dist float64
-		}
-		var neighbors []neighbor
-		for j := 0; j < cfg.RoomCount; j++ {
-			if i == j {
-				continue
+	// 1. Generate 3D Positions (Floor, X, Y)
+	for f := 0; f < cfg.FloorCount; f++ {
+		for r := 0; r < cfg.RoomsPerFloor; r++ {
+			id := f*cfg.RoomsPerFloor + r
+			rooms[id] = Room{
+				ID:    id,
+				Floor: f + 1, // 1, 2, 3...
+				X:     margin + rng.Float64()*(width-2*margin),
+				Y:     margin + rng.Float64()*(height-2*margin),
+				Type:  RoomNormal,
 			}
-			dx := rooms[i].X - rooms[j].X
-			dy := rooms[i].Y - rooms[j].Y
-			dist := math.Hypot(dx, dy)
-			neighbors = append(neighbors, neighbor{id: j, dist: dist})
+		}
+	}
+
+	var allSelectedEdges []igraph.Edge
+	interFloorEdgeSet := make(map[string]bool)
+
+	// 2. Generate Intra-floor Edges for each floor using igraph Spanning Tree
+	for f := 0; f < cfg.FloorCount; f++ {
+		floorStartID := f * cfg.RoomsPerFloor
+
+		type candidateEdge struct {
+			from, to int
+			dist     float64
+		}
+		var candidates []candidateEdge
+		edgeMap := make(map[string]bool)
+
+		for i := 0; i < cfg.RoomsPerFloor; i++ {
+			uID := floorStartID + i
+			type neighbor struct {
+				id   int
+				dist float64
+			}
+			var neighbors []neighbor
+			for j := 0; j < cfg.RoomsPerFloor; j++ {
+				if i == j {
+					continue
+				}
+				vID := floorStartID + j
+				dx := rooms[uID].X - rooms[vID].X
+				dy := rooms[uID].Y - rooms[vID].Y
+				dist := math.Hypot(dx, dy)
+				neighbors = append(neighbors, neighbor{id: vID, dist: dist})
+			}
+
+			sort.Slice(neighbors, func(a, b int) bool {
+				return neighbors[a].dist < neighbors[b].dist
+			})
+
+			k := 4
+			if k > len(neighbors) {
+				k = len(neighbors)
+			}
+			for _, n := range neighbors[:k] {
+				u, v := uID, n.id
+				if u > v {
+					u, v = v, u
+				}
+				key := fmtEdgeKey(u, v)
+				if !edgeMap[key] {
+					edgeMap[key] = true
+					candidates = append(candidates, candidateEdge{from: u, to: v, dist: n.dist})
+				}
+			}
 		}
 
-		sort.Slice(neighbors, func(a, b int) bool {
-			return neighbors[a].dist < neighbors[b].dist
+		var candidateEdges []igraph.Edge
+		for _, c := range candidates {
+			candidateEdges = append(candidateEdges, igraph.Edge{From: c.from, To: c.to})
+		}
+
+		// Create intra-floor graph in igraph
+		floorGraph, err := igraph.NewGraphFromEdges(totalRooms, candidateEdges, false)
+		if err != nil {
+			return nil, err
+		}
+
+		seed := uint64(rng.Intn(1 << 30))
+		stEdgeIDs, err := floorGraph.RandomSpanningTree(igraph.SpanningTreeOptions{Seed: &seed})
+		floorGraph.Close()
+		if err != nil {
+			return nil, err
+		}
+
+		stEdgeSet := make(map[int]bool)
+		for _, id := range stEdgeIDs {
+			stEdgeSet[id] = true
+		}
+
+		var unusedCandidateIDs []int
+		for id, e := range candidateEdges {
+			if stEdgeSet[id] {
+				allSelectedEdges = append(allSelectedEdges, e)
+			} else {
+				unusedCandidateIDs = append(unusedCandidateIDs, id)
+			}
+		}
+
+		extraCount := int(float64(len(unusedCandidateIDs)) * cfg.LoopRate)
+		rng.Shuffle(len(unusedCandidateIDs), func(i, j int) {
+			unusedCandidateIDs[i], unusedCandidateIDs[j] = unusedCandidateIDs[j], unusedCandidateIDs[i]
 		})
-
-		// Connect each room to its closest 4 neighbors
-		k := 4
-		if k > len(neighbors) {
-			k = len(neighbors)
-		}
-		for _, n := range neighbors[:k] {
-			u, v := i, n.id
-			if u > v {
-				u, v = v, u
-			}
-			key := fmtEdgeKey(u, v)
-			if !edgeMap[key] {
-				edgeMap[key] = true
-				candidates = append(candidates, candidateEdge{from: u, to: v, dist: n.dist})
-			}
+		for i := 0; i < extraCount && i < len(unusedCandidateIDs); i++ {
+			e := candidateEdges[unusedCandidateIDs[i]]
+			allSelectedEdges = append(allSelectedEdges, e)
 		}
 	}
 
-	// Create initial high-density graph in igraph
-	var candidateEdges []igraph.Edge
-	for _, c := range candidates {
-		candidateEdges = append(candidateEdges, igraph.Edge{From: c.from, To: c.to})
-	}
+	// 3. Connect Inter-floor Stair Edges between floor F and F+1
+	for f := 0; f < cfg.FloorCount-1; f++ {
+		floor1Start := f * cfg.RoomsPerFloor
+		floor2Start := (f + 1) * cfg.RoomsPerFloor
 
-	initGraph, err := igraph.NewGraphFromEdges(cfg.RoomCount, candidateEdges, false)
-	if err != nil {
-		return nil, err
-	}
-	defer initGraph.Close()
-
-	// 3. Extract Random Spanning Tree using go-igraph
-	seed := uint64(rng.Intn(1 << 30))
-	stEdgeIDs, err := initGraph.RandomSpanningTree(igraph.SpanningTreeOptions{Seed: &seed})
-	if err != nil {
-		return nil, err
-	}
-
-	stEdgeSet := make(map[int]bool)
-	for _, id := range stEdgeIDs {
-		stEdgeSet[id] = true
-	}
-
-	// 4. Combine Spanning Tree edges + extra loop edges
-	var selectedEdges []igraph.Edge
-	var unusedCandidateIDs []int
-
-	for id, e := range candidateEdges {
-		if stEdgeSet[id] {
-			selectedEdges = append(selectedEdges, e)
-		} else {
-			unusedCandidateIDs = append(unusedCandidateIDs, id)
+		stairDownID := floor1Start + rng.Intn(cfg.RoomsPerFloor)
+		if f == 0 && cfg.RoomsPerFloor > 1 {
+			stairDownID = floor1Start + 1 + rng.Intn(cfg.RoomsPerFloor-1)
 		}
+		rooms[stairDownID].Type = RoomStairsDown
+
+		stairUpID := floor2Start + rng.Intn(cfg.RoomsPerFloor)
+		rooms[stairUpID].Type = RoomStairsUp
+
+		stairEdge := igraph.Edge{From: stairDownID, To: stairUpID}
+		allSelectedEdges = append(allSelectedEdges, stairEdge)
+		interFloorEdgeSet[fmtEdgeKey(stairDownID, stairUpID)] = true
 	}
 
-	// Add random extra loop edges based on LoopRate
-	extraCount := int(float64(len(unusedCandidateIDs)) * cfg.LoopRate)
-	rng.Shuffle(len(unusedCandidateIDs), func(i, j int) {
-		unusedCandidateIDs[i], unusedCandidateIDs[j] = unusedCandidateIDs[j], unusedCandidateIDs[i]
-	})
-	for i := 0; i < extraCount && i < len(unusedCandidateIDs); i++ {
-		e := candidateEdges[unusedCandidateIDs[i]]
-		selectedEdges = append(selectedEdges, e)
-	}
-
-	// Create final Dungeon Graph in igraph
-	dungeonGraph, err := igraph.NewGraphFromEdges(cfg.RoomCount, selectedEdges, false)
+	// 4. Create Unified Multi-Floor Graph in igraph
+	unifiedGraph, err := igraph.NewGraphFromEdges(totalRooms, allSelectedEdges, false)
 	if err != nil {
 		return nil, err
 	}
-	defer dungeonGraph.Close()
+	defer unifiedGraph.Close()
 
-	// 5. Analyze Graph Properties with igraph
-	// A. Distance Matrix from Room 0 (Start)
+	// 5. Analyze Graph Properties with igraph across ALL Floors
 	allSel := igraph.AllVertices()
 	startSel, err := igraph.VertexIDs(0)
 	if err != nil {
 		return nil, err
 	}
 
-	distMatrix, err := dungeonGraph.Distances(startSel, allSel, igraph.PathOptions{})
+	distMatrix, err := unifiedGraph.Distances(startSel, allSel, igraph.PathOptions{})
 	if err != nil {
 		return nil, err
 	}
 
+	// Find Boss Room: Furthest room on top floor
+	topFloorStart := (cfg.FloorCount - 1) * cfg.RoomsPerFloor
 	maxDist := -1.0
-	bossID := 0
-	for i := 0; i < cfg.RoomCount; i++ {
+	bossID := topFloorStart
+
+	for i := 0; i < totalRooms; i++ {
 		d, err := distMatrix.At(0, i)
 		if err == nil && !math.IsInf(d, 0) {
 			rooms[i].Distance = int(d)
-			if d > maxDist {
+			if i >= topFloorStart && d > maxDist {
 				maxDist = d
 				bossID = i
 			}
 		}
 	}
 
-	// B. Betweenness Centrality
-	betweenness, err := dungeonGraph.VertexBetweenness(allSel, igraph.BetweennessOptions{})
-	if err == nil && len(betweenness) == cfg.RoomCount {
-		for i := 0; i < cfg.RoomCount; i++ {
+	// Betweenness Centrality across all floors
+	betweenness, err := unifiedGraph.VertexBetweenness(allSel, igraph.BetweennessOptions{})
+	if err == nil && len(betweenness) == totalRooms {
+		for i := 0; i < totalRooms; i++ {
 			rooms[i].Betweenness = betweenness[i]
 		}
 	}
 
-	// C. Assign Room Types
+	// Assign Room Types
 	rooms[0].Type = RoomStart
 	rooms[bossID].Type = RoomBoss
 
-	// Find Key Room: Vertex with highest Betweenness (excluding start & boss)
+	// Find Key Room: Vertex with highest Betweenness (excluding start, boss, stairs)
 	keyID := -1
 	maxBetweenness := -1.0
-	for i := 1; i < cfg.RoomCount; i++ {
-		if i == bossID {
+	for i := 1; i < totalRooms; i++ {
+		if i == bossID || rooms[i].Type == RoomStairsUp || rooms[i].Type == RoomStairsDown {
 			continue
 		}
 		if rooms[i].Betweenness > maxBetweenness {
@@ -228,19 +269,19 @@ func GenerateDungeon(cfg GenerateConfig) (*Dungeon, error) {
 		rooms[keyID].Type = RoomKey
 	}
 
-	// Assign Treasure Rooms: Leaf nodes (Degree == 1)
-	for i := 1; i < cfg.RoomCount; i++ {
-		if i == bossID || i == keyID {
+	// Assign Treasure Rooms: Leaf nodes (Degree == 1) that are normal rooms
+	for i := 1; i < totalRooms; i++ {
+		if rooms[i].Type != RoomNormal {
 			continue
 		}
-		neighbors, err := dungeonGraph.Neighbors(i, igraph.DirectionAll)
+		neighbors, err := unifiedGraph.Neighbors(i, igraph.DirectionAll)
 		if err == nil && len(neighbors) == 1 {
 			rooms[i].Type = RoomTreasure
 		}
 	}
 
-	// D. Find Shortest Path from Start (0) to Boss
-	path, err := dungeonGraph.ShortestPath(0, bossID, igraph.PathOptions{})
+	// 6. Find Unified Shortest Path from Start (0) to Top-Floor Boss
+	path, err := unifiedGraph.ShortestPath(0, bossID, igraph.PathOptions{})
 	var mainPath []int
 	mainEdgeSet := make(map[string]bool)
 
@@ -248,35 +289,31 @@ func GenerateDungeon(cfg GenerateConfig) (*Dungeon, error) {
 		mainPath = path.Vertices
 		for i := 0; i < len(mainPath)-1; i++ {
 			u, v := mainPath[i], mainPath[i+1]
-			if u > v {
-				u, v = v, u
-			}
 			mainEdgeSet[fmtEdgeKey(u, v)] = true
 		}
 	}
 
-	// Construct Hallway Response
+	// Construct Response
 	var hallways []Hallway
-	for _, e := range selectedEdges {
+	for _, e := range allSelectedEdges {
 		u, v := e.From, e.To
-		if u > v {
-			u, v = v, u
-		}
-		isMain := mainEdgeSet[fmtEdgeKey(u, v)]
+		key := fmtEdgeKey(u, v)
 		hallways = append(hallways, Hallway{
-			From:   e.From,
-			To:     e.To,
-			IsMain: isMain,
+			From:         e.From,
+			To:           e.To,
+			IsMain:       mainEdgeSet[key],
+			IsInterFloor: interFloorEdgeSet[key],
 		})
 	}
 
 	return &Dungeon{
-		Rooms:     rooms,
-		Hallways:  hallways,
-		MainPath:  mainPath,
-		BossID:    bossID,
-		KeyID:     keyID,
-		RoomCount: cfg.RoomCount,
+		Rooms:      rooms,
+		Hallways:   hallways,
+		MainPath:   mainPath,
+		BossID:     bossID,
+		KeyID:      keyID,
+		FloorCount: cfg.FloorCount,
+		TotalRooms: totalRooms,
 	}, nil
 }
 
