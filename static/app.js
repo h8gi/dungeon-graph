@@ -138,7 +138,9 @@ document.addEventListener('DOMContentLoaded', () => {
       tooltip.style.top = `${mouseY + 15}px`;
 
       let stairActionMsg = '';
+      if (found.type === 'stairs_up') stairActionMsg = '<br><span style="color:#38bdf8;">👉 クリックで上の階へ移動</span>';
       if (found.type === 'stairs_down') stairActionMsg = '<br><span style="color:#f97316;">👉 クリックで下の階へ移動</span>';
+
       const artMsg = found.is_articulation ? '<br><span style="color:#f43f5e; font-weight:600;">⚠️ 切断点 (Articulation Point)</span>' : '';
       const biomeMsg = found.biome ? `<br><span style="color:#38bdf8;">🏞️ バイオーム: ${found.biome} (#${found.community_id})</span>` : '';
 
@@ -353,8 +355,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (h.is_one_way) {
           drawArrowHead(ctx, r1.x, r1.y, r2.x, r2.y, '#ec4899');
+        }
       }
     });
+
 
     const colorMode = document.querySelector('input[name="colorMode"]:checked')?.value || 'role';
 
