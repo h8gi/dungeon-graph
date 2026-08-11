@@ -1,0 +1,12 @@
+{
+  "name": "dungeon-graph-frontend",
+  "version": "1.0.0",
+  "description": "Frontend scripts and test suite for dungeon-graph",
+  "main": "static/app.js",
+  "type": "module",
+  "scripts": {
+    "syntax-check": "node --check static/app.js",
+    "test": "node --check static/app.js && node --test test/*.test.js",
+    "check": "npm run test"
+  }
+}

@@ -1,8 +1,10 @@
 package dungeon
 
 import (
+	"os/exec"
 	"testing"
 )
+
 
 func TestGenerateMultiFloorDungeon(t *testing.T) {
 	cfg := GenerateConfig{
@@ -213,6 +215,17 @@ func TestDirectedMaxFlowAnalysis(t *testing.T) {
 
 	t.Logf("Directed Flow Test: IsReachable=%t, MaxFlowValue=%.1f, HasOneWay=%t", d.IsReachable, d.MaxFlowValue, hasOneWay)
 }
+
+func TestFrontendValidation(t *testing.T) {
+	cmd := exec.Command("npm", "test")
+	cmd.Dir = ".."
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("Frontend validation (npm test) failed:\n%s", string(out))
+	}
+	t.Logf("Frontend Validation Passed:\n%s", string(out))
+}
+
 
 
 
