@@ -21,6 +21,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let currentDungeon = null;
   let currentFloor = 1;
   let hoveredRoom = null;
+  let selectedRoom = null;
 
   // Slider Listeners
   floorCountInput.addEventListener('input', (e) => {
@@ -40,6 +41,31 @@ document.addEventListener('DOMContentLoaded', () => {
     if (currentDungeon) drawDungeon();
   });
 
+  // Canvas Click listener (Stair transition & room selection)
+  canvas.addEventListener('click', (e) => {
+    if (!currentDungeon) return;
+    const rect = canvas.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+
+    const floorRooms = currentDungeon.rooms.filter(r => r.floor === currentFloor);
+    for (const room of floorRooms) {
+      const dist = Math.hypot(room.x - mouseX, room.y - mouseY);
+      if (dist <= 18) {
+        selectedRoom = room;
+
+        // Interactive Stair Transition!
+        if (room.type === 'stairs_up' && currentFloor < currentDungeon.floor_count) {
+          switchFloor(currentFloor + 1, '⬆️ 階層を上りました！');
+        } else if (room.type === 'stairs_down' && currentFloor > 1) {
+          switchFloor(currentFloor - 1, '⬇️ 階層を下りました！');
+        }
+        break;
+      }
+    }
+    drawDungeon();
+  });
+
   // Mouse hover listener on canvas
   canvas.addEventListener('mousemove', (e) => {
     if (!currentDungeon) return;
@@ -47,7 +73,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const mouseX = e.clientX - rect.left;
     const mouseY = e.clientY - rect.top;
 
-    // Filter rooms on current floor
     const floorRooms = currentDungeon.rooms.filter(r => r.floor === currentFloor);
     let found = null;
 
@@ -64,11 +89,17 @@ document.addEventListener('DOMContentLoaded', () => {
       tooltip.classList.remove('hidden');
       tooltip.style.left = `${mouseX + 15}px`;
       tooltip.style.top = `${mouseY + 15}px`;
+
+      let stairActionMsg = '';
+      if (found.type === 'stairs_up') stairActionMsg = '<br><span style="color:#38bdf8;">👉 クリックで上の階へ移動</span>';
+      if (found.type === 'stairs_down') stairActionMsg = '<br><span style="color:#f97316;">👉 クリックで下の階へ移動</span>';
+
       tooltip.innerHTML = `
-        <strong>部屋 #${found.id}</strong> (階層 ${found.floor}F)<br>
+        <strong>部屋 #${found.id}</strong> (${found.floor}F)<br>
         タイプ: ${getRoomTypeName(found.type)}<br>
-        スタート(1F)からの全階層距離: ${found.distance}<br>
+        1Fスタートからの距離: ${found.distance} 通路<br>
         Betweenness: ${found.betweenness.toFixed(3)}
+        ${stairActionMsg}
       `;
 
       roomDetails.classList.remove('hidden');
@@ -78,6 +109,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <strong>タイプ:</strong> ${getRoomTypeName(found.type)}<br>
         <strong>1Fスタートからの距離:</strong> ${found.distance} 通路<br>
         <strong>Betweenness:</strong> ${found.betweenness.toFixed(4)}
+        ${stairActionMsg}
       `;
     } else {
       tooltip.classList.add('hidden');
@@ -104,7 +136,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!resp.ok) throw new Error('API Error');
 
       currentDungeon = await resp.json();
-      currentFloor = 1; // Reset to 1F on new generation
+      currentFloor = 1;
+      selectedRoom = null;
       renderFloorTabs();
       updateStats();
       drawDungeon();
@@ -116,6 +149,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function switchFloor(targetFloor, msg) {
+    currentFloor = targetFloor;
+    document.querySelectorAll('.floor-tab').forEach(b => {
+      b.classList.toggle('active', parseInt(b.dataset.floor) === currentFloor);
+    });
+    hoveredRoom = null;
+    drawDungeon();
+  }
+
   function renderFloorTabs() {
     if (!currentDungeon) return;
     floorTabsContainer.innerHTML = '';
@@ -123,13 +165,18 @@ document.addEventListener('DOMContentLoaded', () => {
     for (let f = 1; f <= currentDungeon.floor_count; f++) {
       const btn = document.createElement('button');
       btn.className = `floor-tab ${f === currentFloor ? 'active' : ''}`;
-      btn.textContent = `${f}F`;
+      btn.dataset.floor = f;
+
+      // Add badge indicators for key rooms on this floor
+      const roomsOnFloor = currentDungeon.rooms.filter(r => r.floor === f);
+      let badgeHtml = '';
+      if (roomsOnFloor.some(r => r.type === 'start')) badgeHtml += ' 🟢';
+      if (roomsOnFloor.some(r => r.type === 'boss')) badgeHtml += ' 🔴';
+      if (roomsOnFloor.some(r => r.type === 'key')) badgeHtml += ' 🔑';
+
+      btn.innerHTML = `${f}F${badgeHtml}`;
       btn.addEventListener('click', () => {
-        currentFloor = f;
-        document.querySelectorAll('.floor-tab').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        hoveredRoom = null;
-        drawDungeon();
+        switchFloor(f);
       });
       floorTabsContainer.appendChild(btn);
     }
@@ -147,8 +194,8 @@ document.addEventListener('DOMContentLoaded', () => {
       case 'start': return '🟢 スタート (1F)';
       case 'boss': return '🔴 最上階ボス部屋';
       case 'key': return '🔑 鍵部屋';
-      case 'stairs_up': return '🪜 上り階段';
-      case 'stairs_down': return '🪜 下り階段';
+      case 'stairs_up': return '🪜 上り階段 ▲';
+      case 'stairs_down': return '🪜 下り階段 ▼';
       case 'treasure': return '🎁 宝箱部屋';
       default: return '⚪ 通常部屋';
     }
@@ -174,7 +221,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const roomMap = new Map();
     currentDungeon.rooms.forEach(r => roomMap.set(r.id, r));
 
-    // 1. Draw Hallways on Current Floor (and inter-floor stair indicators)
+    // 1. Draw Intra-floor Hallways
     currentDungeon.hallways.forEach(h => {
       const r1 = roomMap.get(h.from);
       const r2 = roomMap.get(h.to);
@@ -182,7 +229,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const isMainPathEdge = showMainPath && h.is_main;
 
-      // Draw normal intra-floor hallway on active floor
       if (r1.floor === currentFloor && r2.floor === currentFloor) {
         ctx.beginPath();
         ctx.moveTo(r1.x, r1.y);
@@ -208,19 +254,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const floorRooms = currentDungeon.rooms.filter(r => r.floor === currentFloor);
     floorRooms.forEach(r => {
       const isHovered = hoveredRoom && hoveredRoom.id === r.id;
+      const isSelected = selectedRoom && selectedRoom.id === r.id;
       const isStairs = r.type === 'stairs_up' || r.type === 'stairs_down';
-      const radius = isHovered ? 16 : (r.type === 'start' || r.type === 'boss' || isStairs ? 14 : 11);
+      const radius = isHovered || isSelected ? 16 : (r.type === 'start' || r.type === 'boss' || isStairs ? 14 : 11);
 
       ctx.beginPath();
       ctx.arc(r.x, r.y, radius, 0, Math.PI * 2);
       ctx.fillStyle = getRoomColor(r.type);
       ctx.fill();
 
-      ctx.lineWidth = isHovered ? 3 : 2;
-      ctx.strokeStyle = isHovered ? '#ffffff' : '#0f172a';
+      ctx.lineWidth = isHovered || isSelected ? 3 : 2;
+      ctx.strokeStyle = isHovered || isSelected ? '#ffffff' : '#0f172a';
       ctx.stroke();
 
-      // Room ID label or Stair Emoji
       ctx.fillStyle = '#ffffff';
       if (isStairs) {
         ctx.font = '12px sans-serif';
