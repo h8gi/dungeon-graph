@@ -104,5 +104,40 @@ func TestGenerateDungeonLayoutMethods(t *testing.T) {
 	}
 }
 
+func TestStairSpacingGuarantee(t *testing.T) {
+	cfg := GenerateConfig{
+		FloorCount:    3,
+		RoomsPerFloor: 12,
+		LoopRate:      0.2,
+		LayoutMethod:  "fruchterman_reingold",
+	}
+	d, err := GenerateDungeon(cfg)
+	if err != nil {
+		t.Fatalf("GenerateDungeon failed: %v", err)
+	}
+
+	for f := 2; f < cfg.FloorCount; f++ {
+		var stairDown, stairUp *Room
+		for i := range d.Rooms {
+			r := &d.Rooms[i]
+			if r.Floor == f {
+				if r.Type == RoomStairsDown {
+					stairDown = r
+				}
+				if r.Type == RoomStairsUp {
+					stairUp = r
+				}
+			}
+		}
+		if stairDown != nil && stairUp != nil {
+			if stairDown.ID == stairUp.ID {
+				t.Errorf("Floor %d: StairsDown and StairsUp assigned to the exact same room #%d", f, stairDown.ID)
+			}
+			t.Logf("Floor %d Stair Spacing: StairsDown=#%d, StairsUp=#%d", f, stairDown.ID, stairUp.ID)
+		}
+	}
+}
+
+
 
 

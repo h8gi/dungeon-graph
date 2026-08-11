@@ -271,27 +271,70 @@ func GenerateDungeon(cfg GenerateConfig) (*Dungeon, error) {
 	}
 
 
-	// 3. Connect Inter-floor Stair Edges between floor F and F+1
-	// Floor f (Lower) has Stairs Up -> Floor f+1 (Upper) has Stairs Down
-	for f := 0; f < cfg.FloorCount-1; f++ {
-		floor1Start := f * cfg.RoomsPerFloor
-		floor2Start := (f + 1) * cfg.RoomsPerFloor
+	// 3. Connect Inter-floor Stair Edges with Maximum Distance (Eccentricity) Guarantee
+	// For each floor, select StairUp to be the FURTHEST possible node from that floor's entrance (Start / StairDown).
+	currentEntranceID := 0
 
-		// Stair Up in floor f (leads to floor f+1)
-		stairUpID := floor1Start + rng.Intn(cfg.RoomsPerFloor)
-		if f == 0 && cfg.RoomsPerFloor > 1 {
-			stairUpID = floor1Start + 1 + rng.Intn(cfg.RoomsPerFloor-1) // avoid room 0 (start)
+	for f := 0; f < cfg.FloorCount-1; f++ {
+		floorStartID := f * cfg.RoomsPerFloor
+		nextFloorStartID := (f + 1) * cfg.RoomsPerFloor
+
+		// Build intra-floor graph for floor f
+		var floorLocalEdges []igraph.Edge
+		for _, e := range allSelectedEdges {
+			if e.From >= floorStartID && e.From < floorStartID+cfg.RoomsPerFloor &&
+				e.To >= floorStartID && e.To < floorStartID+cfg.RoomsPerFloor {
+				floorLocalEdges = append(floorLocalEdges, igraph.Edge{
+					From: e.From - floorStartID,
+					To:   e.To - floorStartID,
+				})
+			}
 		}
+
+		floorGraph, err := igraph.NewGraphFromEdges(cfg.RoomsPerFloor, floorLocalEdges, false)
+		stairUpID := floorStartID + (currentEntranceID-floorStartID+1)%cfg.RoomsPerFloor
+
+		if err == nil {
+			localEntranceID := currentEntranceID - floorStartID
+			startSel, err1 := igraph.VertexIDs(localEntranceID)
+			allSel := igraph.AllVertices()
+
+			if err1 == nil {
+				distMat, err2 := floorGraph.Distances(startSel, allSel, igraph.PathOptions{})
+				if err2 == nil {
+					maxDist := -1.0
+					bestExitLocalID := (localEntranceID + 1) % cfg.RoomsPerFloor
+
+					for i := 0; i < cfg.RoomsPerFloor; i++ {
+						if i == localEntranceID {
+							continue
+						}
+						d, err := distMat.At(0, i)
+						if err == nil && !math.IsInf(d, 0) && d > maxDist {
+							maxDist = d
+							bestExitLocalID = i
+						}
+					}
+					stairUpID = floorStartID + bestExitLocalID
+				}
+			}
+			floorGraph.Close()
+		}
+
 		rooms[stairUpID].Type = RoomStairsUp
 
-		// Stair Down in floor f+1 (leads back to floor f)
-		stairDownID := floor2Start + rng.Intn(cfg.RoomsPerFloor)
+		// Stair Down in next floor (f+1)
+		stairDownID := nextFloorStartID + rng.Intn(cfg.RoomsPerFloor)
 		rooms[stairDownID].Type = RoomStairsDown
 
 		stairEdge := igraph.Edge{From: stairUpID, To: stairDownID}
 		allSelectedEdges = append(allSelectedEdges, stairEdge)
 		interFloorEdgeSet[fmtEdgeKey(stairUpID, stairDownID)] = true
+
+		// Set next floor entrance ID
+		currentEntranceID = stairDownID
 	}
+
 
 	// 4. Create Unified Multi-Floor Graph in igraph
 	unifiedGraph, err := igraph.NewGraphFromEdges(totalRooms, allSelectedEdges, false)
