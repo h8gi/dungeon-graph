@@ -51,6 +51,18 @@ func TestGenerateMultiFloorDungeon(t *testing.T) {
 		t.Errorf("expected 2 inter-floor stair edges, got %d", interFloorCount)
 	}
 
+	// Verify Floor 1 has Stairs Up to Floor 2
+	hasStairsUpFloor1 := false
+	for _, r := range d.Rooms {
+		if r.Floor == 1 && r.Type == RoomStairsUp {
+			hasStairsUpFloor1 = true
+			break
+		}
+	}
+	if !hasStairsUpFloor1 {
+		t.Errorf("expected Floor 1 to have Stairs Up to Floor 2")
+	}
+
 	t.Logf("Generated 3-Floor Dungeon: TotalRooms=%d, Edges=%d (InterFloor=%d), BossID=%d (floor=%d, dist=%d), KeyID=%d, MainPathLen=%d",
 		d.TotalRooms, len(d.Hallways), interFloorCount, d.BossID, bossRoom.Floor, bossRoom.Distance, d.KeyID, len(d.MainPath))
 }

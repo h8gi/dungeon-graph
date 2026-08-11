@@ -188,22 +188,25 @@ func GenerateDungeon(cfg GenerateConfig) (*Dungeon, error) {
 	}
 
 	// 3. Connect Inter-floor Stair Edges between floor F and F+1
+	// Floor f (Lower) has Stairs Up -> Floor f+1 (Upper) has Stairs Down
 	for f := 0; f < cfg.FloorCount-1; f++ {
 		floor1Start := f * cfg.RoomsPerFloor
 		floor2Start := (f + 1) * cfg.RoomsPerFloor
 
-		stairDownID := floor1Start + rng.Intn(cfg.RoomsPerFloor)
+		// Stair Up in floor f (leads to floor f+1)
+		stairUpID := floor1Start + rng.Intn(cfg.RoomsPerFloor)
 		if f == 0 && cfg.RoomsPerFloor > 1 {
-			stairDownID = floor1Start + 1 + rng.Intn(cfg.RoomsPerFloor-1)
+			stairUpID = floor1Start + 1 + rng.Intn(cfg.RoomsPerFloor-1) // avoid room 0 (start)
 		}
-		rooms[stairDownID].Type = RoomStairsDown
-
-		stairUpID := floor2Start + rng.Intn(cfg.RoomsPerFloor)
 		rooms[stairUpID].Type = RoomStairsUp
 
-		stairEdge := igraph.Edge{From: stairDownID, To: stairUpID}
+		// Stair Down in floor f+1 (leads back to floor f)
+		stairDownID := floor2Start + rng.Intn(cfg.RoomsPerFloor)
+		rooms[stairDownID].Type = RoomStairsDown
+
+		stairEdge := igraph.Edge{From: stairUpID, To: stairDownID}
 		allSelectedEdges = append(allSelectedEdges, stairEdge)
-		interFloorEdgeSet[fmtEdgeKey(stairDownID, stairUpID)] = true
+		interFloorEdgeSet[fmtEdgeKey(stairUpID, stairDownID)] = true
 	}
 
 	// 4. Create Unified Multi-Floor Graph in igraph
