@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const roomsPerFloorVal = document.getElementById('roomsPerFloorVal');
   const loopRateInput = document.getElementById('loopRate');
   const loopRateVal = document.getElementById('loopRateVal');
+  const layoutMethodInput = document.getElementById('layoutMethod');
   const generateBtn = document.getElementById('generateBtn');
   const exportGraphMLBtn = document.getElementById('exportGraphMLBtn');
   const exportTiledBtn = document.getElementById('exportTiledBtn');
@@ -71,7 +72,8 @@ document.addEventListener('DOMContentLoaded', () => {
         body: JSON.stringify({
           floor_count: parseInt(floorCountInput.value),
           rooms_per_floor: parseInt(roomsPerFloorInput.value),
-          loop_rate: parseFloat(loopRateInput.value)
+          loop_rate: parseFloat(loopRateInput.value),
+          layout_method: layoutMethodInput ? layoutMethodInput.value : 'fruchterman_reingold'
         })
       });
       if (!resp.ok) throw new Error('Export failed');
@@ -181,11 +183,13 @@ document.addEventListener('DOMContentLoaded', () => {
         body: JSON.stringify({
           floor_count: parseInt(floorCountInput.value),
           rooms_per_floor: parseInt(roomsPerFloorInput.value),
-          loop_rate: parseFloat(loopRateInput.value)
+          loop_rate: parseFloat(loopRateInput.value),
+          layout_method: layoutMethodInput ? layoutMethodInput.value : 'fruchterman_reingold'
         })
       });
 
       if (!resp.ok) throw new Error('API Error');
+
 
       currentDungeon = await resp.json();
       currentFloor = 1;

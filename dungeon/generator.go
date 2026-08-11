@@ -60,6 +60,7 @@ type GenerateConfig struct {
 	FloorCount    int     `json:"floor_count"`     // 1 ~ 5
 	RoomsPerFloor int     `json:"rooms_per_floor"` // 5 ~ 30
 	LoopRate      float64 `json:"loop_rate"`       // 0.0 ~ 0.5
+	LayoutMethod  string  `json:"layout_method"`   // "fruchterman_reingold", "kamada_kawai", "random"
 }
 
 // GenerateDungeon generates a multi-floor dungeon using go-igraph algorithms.
@@ -76,6 +77,9 @@ func GenerateDungeon(cfg GenerateConfig) (*Dungeon, error) {
 	if cfg.RoomsPerFloor > 30 {
 		cfg.RoomsPerFloor = 30
 	}
+	if cfg.LayoutMethod == "" {
+		cfg.LayoutMethod = "fruchterman_reingold"
+	}
 
 	totalRooms := cfg.FloorCount * cfg.RoomsPerFloor
 	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
@@ -83,9 +87,9 @@ func GenerateDungeon(cfg GenerateConfig) (*Dungeon, error) {
 	rooms := make([]Room, totalRooms)
 	width := 800.0
 	height := 600.0
-	margin := 50.0
+	margin := 60.0
 
-	// 1. Generate 3D Positions (Floor, X, Y)
+	// 1. Initial Rooms Allocation
 	for f := 0; f < cfg.FloorCount; f++ {
 		for r := 0; r < cfg.RoomsPerFloor; r++ {
 			id := f*cfg.RoomsPerFloor + r
@@ -175,10 +179,13 @@ func GenerateDungeon(cfg GenerateConfig) (*Dungeon, error) {
 			stEdgeSet[id] = true
 		}
 
+		var floorSelectedEdges []igraph.Edge
+
 		var unusedCandidateIDs []int
 		for id, e := range candidateEdges {
 			if stEdgeSet[id] {
 				allSelectedEdges = append(allSelectedEdges, e)
+				floorSelectedEdges = append(floorSelectedEdges, e)
 			} else {
 				unusedCandidateIDs = append(unusedCandidateIDs, id)
 			}
@@ -191,8 +198,78 @@ func GenerateDungeon(cfg GenerateConfig) (*Dungeon, error) {
 		for i := 0; i < extraCount && i < len(unusedCandidateIDs); i++ {
 			e := candidateEdges[unusedCandidateIDs[i]]
 			allSelectedEdges = append(allSelectedEdges, e)
+			floorSelectedEdges = append(floorSelectedEdges, e)
+		}
+
+		// 2b. Apply Force-Directed Layout per floor using igraph
+		var floorLocalEdges []igraph.Edge
+		for _, e := range floorSelectedEdges {
+			floorLocalEdges = append(floorLocalEdges, igraph.Edge{
+				From: e.From - floorStartID,
+				To:   e.To - floorStartID,
+			})
+		}
+		layoutGraph, err := igraph.NewGraphFromEdges(cfg.RoomsPerFloor, floorLocalEdges, false)
+		if err == nil {
+			var mat igraph.Matrix
+			seedVal := uint64(rng.Intn(1 << 30))
+
+			if cfg.LayoutMethod == "kamada_kawai" {
+				mat, err = layoutGraph.LayoutKamadaKawai(igraph.KamadaKawaiOptions{Seed: &seedVal})
+			} else if cfg.LayoutMethod == "random" {
+
+				mat, err = layoutGraph.LayoutRandom(igraph.LayoutRandomOptions{Seed: &seedVal})
+			} else { // default: fruchterman_reingold
+				mat, err = layoutGraph.LayoutFruchtermanReingold(igraph.FruchtermanReingoldOptions{
+					Seed:  &seedVal,
+					NIter: 500,
+				})
+			}
+			layoutGraph.Close()
+
+			if err == nil {
+				// Normalize coordinates to [margin, width-margin] and [margin, height-margin]
+				minX, maxX := math.Inf(1), math.Inf(-1)
+				minY, maxY := math.Inf(1), math.Inf(-1)
+
+				for i := 0; i < cfg.RoomsPerFloor; i++ {
+					x, _ := mat.At(i, 0)
+					y, _ := mat.At(i, 1)
+					if x < minX {
+						minX = x
+					}
+					if x > maxX {
+						maxX = x
+					}
+					if y < minY {
+						minY = y
+					}
+					if y > maxY {
+						maxY = y
+					}
+				}
+
+				dx := maxX - minX
+				if dx == 0 {
+					dx = 1.0
+				}
+				dy := maxY - minY
+				if dy == 0 {
+					dy = 1.0
+				}
+
+				for i := 0; i < cfg.RoomsPerFloor; i++ {
+					id := floorStartID + i
+					x, _ := mat.At(i, 0)
+					y, _ := mat.At(i, 1)
+
+					rooms[id].X = margin + ((x-minX)/dx)*(width-2*margin)
+					rooms[id].Y = margin + ((y-minY)/dy)*(height-2*margin)
+				}
+			}
 		}
 	}
+
 
 	// 3. Connect Inter-floor Stair Edges between floor F and F+1
 	// Floor f (Lower) has Stairs Up -> Floor f+1 (Upper) has Stairs Down

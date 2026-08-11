@@ -41,7 +41,17 @@
             <input type="range" id="loopRate" min="0" max="0.5" value="0.2" step="0.05">
           </div>
 
+          <div class="control-group">
+            <label for="layoutMethod">レイアウトアルゴリズム</label>
+            <select id="layoutMethod" class="select-control">
+              <option value="fruchterman_reingold" selected>Fruchterman-Reingold (力学モデル)</option>
+              <option value="kamada_kawai">Kamada-Kwai (応力分散)</option>
+              <option value="random">Random (完全ランダム)</option>
+            </select>
+          </div>
+
           <button id="generateBtn" class="btn btn-primary">
+
             <span class="btn-icon">⚡</span> 新しいダンジョンを生成
           </button>
         </div>

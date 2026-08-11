@@ -84,4 +84,25 @@ func TestGenerateMultiFloorDungeon(t *testing.T) {
 		d.TotalRooms, len(d.Hallways), interFloorCount, d.BossID, bossRoom.Floor, bossRoom.Distance, d.KeyID, len(d.MainPath))
 }
 
+func TestGenerateDungeonLayoutMethods(t *testing.T) {
+	methods := []string{"fruchterman_reingold", "kamada_kawai", "random"}
+	for _, m := range methods {
+		cfg := GenerateConfig{
+			FloorCount:    2,
+			RoomsPerFloor: 8,
+			LoopRate:      0.2,
+			LayoutMethod:  m,
+		}
+		d, err := GenerateDungeon(cfg)
+		if err != nil {
+			t.Fatalf("GenerateDungeon failed for layout method %s: %v", m, err)
+		}
+		if len(d.Rooms) != 16 {
+			t.Errorf("expected 16 rooms for method %s, got %d", m, len(d.Rooms))
+		}
+		t.Logf("Layout method '%s' generated %d rooms successfully", m, len(d.Rooms))
+	}
+}
+
+
 
