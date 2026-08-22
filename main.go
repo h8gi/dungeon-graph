@@ -11,14 +11,14 @@ import (
 	"dungeon-graph/dungeon"
 )
 
-//go:embed static/*
-var staticFS embed.FS
+//go:embed dist/*
+var distFS embed.FS
 
 func main() {
 	mux := http.NewServeMux()
 
-	// 1. Static Files (HTML/CSS/JS embedded)
-	sub, err := fs.Sub(staticFS, "static")
+	// 1. Static Files (HTML/CSS/JS from Vite build embedded)
+	sub, err := fs.Sub(distFS, "dist")
 	if err != nil {
 		log.Fatalf("failed to create sub filesystem: %v", err)
 	}

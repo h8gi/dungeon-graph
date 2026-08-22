@@ -1,0 +1,45 @@
+import { describe, it, expect } from 'vitest';
+import { ROOM_TYPE_META, COMMUNITY_COLORS, getRoomColor } from '../src/utils/constants';
+import { RoomType } from '../src/types/dungeon';
+
+describe('Frontend Types and Constants Validation', () => {
+  const allRoomTypes: RoomType[] = [
+    'start',
+    'boss',
+    'mid_boss',
+    'gate',
+    'shop',
+    'rest',
+    'guard_post',
+    'key',
+    'treasure',
+    'stairs_up',
+    'stairs_down',
+    'normal',
+  ];
+
+  it('should have metadata defined for every RoomType', () => {
+    for (const type of allRoomTypes) {
+      expect(ROOM_TYPE_META[type]).toBeDefined();
+      expect(ROOM_TYPE_META[type].label).toBeTruthy();
+      expect(ROOM_TYPE_META[type].color).toMatch(/^#[0-9a-fA-F]{6}$/);
+      expect(ROOM_TYPE_META[type].icon).toBeTruthy();
+    }
+  });
+
+  it('should have adequate community colors', () => {
+    expect(COMMUNITY_COLORS.length).toBeGreaterThanOrEqual(8);
+  });
+
+  it('should resolve correct color in role mode', () => {
+    const room = { type: 'boss' as RoomType, community_id: 1 };
+    const color = getRoomColor(room, 'role');
+    expect(color).toBe(ROOM_TYPE_META.boss.color);
+  });
+
+  it('should resolve correct color in community mode', () => {
+    const room = { type: 'normal' as RoomType, community_id: 2 };
+    const color = getRoomColor(room, 'community');
+    expect(color).toBe(COMMUNITY_COLORS[2 % COMMUNITY_COLORS.length]);
+  });
+});

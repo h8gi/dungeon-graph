@@ -1,0 +1,61 @@
+export type RoomType =
+  | 'start'
+  | 'boss'
+  | 'mid_boss'
+  | 'gate'
+  | 'shop'
+  | 'rest'
+  | 'guard_post'
+  | 'key'
+  | 'treasure'
+  | 'stairs_up'
+  | 'stairs_down'
+  | 'normal';
+
+export interface Room {
+  id: number;
+  floor: number;
+  x: number;
+  y: number;
+  type: RoomType;
+  distance: number;
+  betweenness: number;
+  closeness: number;
+  pagerank: number;
+  is_articulation: boolean;
+  community_id: number;
+  biome: string;
+}
+
+export interface Hallway {
+  from: number;
+  to: number;
+  is_main: boolean;
+  is_inter_floor: boolean;
+  is_one_way: boolean;
+  type: 'normal' | 'one_way' | 'warp' | string;
+}
+
+export interface Dungeon {
+  rooms: Room[];
+  hallways: Hallway[];
+  main_path: number[];
+  boss_id: number;
+  key_id: number;
+  floor_count: number;
+  total_rooms: number;
+  max_flow_value: number;
+  is_reachable: boolean;
+}
+
+export type LayoutMethod = 'fruchterman_reingold' | 'kamada_kawai' | 'random';
+
+export interface GenerateConfig {
+  floor_count: number;
+  rooms_per_floor: number;
+  loop_rate: number;
+  layout_method: LayoutMethod;
+}
+
+export type ColorMode = 'role' | 'community';
+export type ViewMode = '2d' | '3d';

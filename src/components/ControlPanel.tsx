@@ -1,0 +1,115 @@
+import React from 'react';
+import { GenerateConfig, LayoutMethod } from '../types/dungeon';
+import { Sparkles, Sliders } from 'lucide-react';
+
+interface ControlPanelProps {
+  config: GenerateConfig;
+  onChangeConfig: (config: GenerateConfig) => void;
+  onGenerate: () => void;
+  isLoading: boolean;
+}
+
+export const ControlPanel: React.FC<ControlPanelProps> = ({
+  config,
+  onChangeConfig,
+  onGenerate,
+  isLoading,
+}) => {
+  return (
+    <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5 shadow-lg backdrop-blur-sm">
+      <div className="flex items-center gap-2 mb-4 text-slate-100 font-bold text-sm">
+        <Sliders className="w-4 h-4 text-indigo-400" />
+        <span>ダンジョン生成設定</span>
+      </div>
+
+      <div className="space-y-4 text-xs">
+        {/* Floor Count */}
+        <div>
+          <div className="flex justify-between items-center mb-1.5 text-slate-300 font-medium">
+            <label htmlFor="floorCount">階層数 (Floors):</label>
+            <span className="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-mono font-bold">
+              {config.floor_count}
+            </span>
+          </div>
+          <input
+            id="floorCount"
+            type="range"
+            min="1"
+            max="5"
+            step="1"
+            value={config.floor_count}
+            onChange={(e) => onChangeConfig({ ...config, floor_count: parseInt(e.target.value) })}
+            className="w-full accent-indigo-500 bg-slate-800 rounded-lg cursor-pointer h-1.5"
+          />
+        </div>
+
+        {/* Rooms Per Floor */}
+        <div>
+          <div className="flex justify-between items-center mb-1.5 text-slate-300 font-medium">
+            <label htmlFor="roomsPerFloor">1階あたりの部屋数:</label>
+            <span className="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-mono font-bold">
+              {config.rooms_per_floor}
+            </span>
+          </div>
+          <input
+            id="roomsPerFloor"
+            type="range"
+            min="5"
+            max="25"
+            step="1"
+            value={config.rooms_per_floor}
+            onChange={(e) => onChangeConfig({ ...config, rooms_per_floor: parseInt(e.target.value) })}
+            className="w-full accent-indigo-500 bg-slate-800 rounded-lg cursor-pointer h-1.5"
+          />
+        </div>
+
+        {/* Loop Rate */}
+        <div>
+          <div className="flex justify-between items-center mb-1.5 text-slate-300 font-medium">
+            <label htmlFor="loopRate">ループ経路率:</label>
+            <span className="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-mono font-bold">
+              {Math.round(config.loop_rate * 100)}%
+            </span>
+          </div>
+          <input
+            id="loopRate"
+            type="range"
+            min="0"
+            max="0.5"
+            step="0.05"
+            value={config.loop_rate}
+            onChange={(e) => onChangeConfig({ ...config, loop_rate: parseFloat(e.target.value) })}
+            className="w-full accent-indigo-500 bg-slate-800 rounded-lg cursor-pointer h-1.5"
+          />
+        </div>
+
+        {/* Layout Method */}
+        <div>
+          <label htmlFor="layoutMethod" className="block text-slate-300 font-medium mb-1.5">
+            レイアウトアルゴリズム:
+          </label>
+          <select
+            id="layoutMethod"
+            value={config.layout_method}
+            onChange={(e) => onChangeConfig({ ...config, layout_method: e.target.value as LayoutMethod })}
+            className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-slate-200 outline-none focus:border-indigo-500 transition-colors"
+          >
+            <option value="fruchterman_reingold">Fruchterman-Reingold (力学モデル)</option>
+            <option value="kamada_kawai">Kamada-Kwai (応力分散)</option>
+            <option value="random">Random (完全ランダム)</option>
+          </select>
+        </div>
+
+        {/* Generate Button */}
+        <button
+          onClick={onGenerate}
+          disabled={isLoading}
+          className="w-full mt-2 flex items-center justify-center gap-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-semibold py-2.5 px-4 shadow-lg shadow-indigo-600/30 transition-all disabled:opacity-50 cursor-pointer"
+        >
+          <Sparkles className="w-4 h-4" />
+          <span>{isLoading ? '階層生成中...' : '新しいダンジョンを生成'}</span>
+        </button>
+      </div>
+    </div>
+  );
+};
