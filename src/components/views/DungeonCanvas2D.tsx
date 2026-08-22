@@ -181,16 +181,31 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
     draw();
   }, [draw]);
 
+  const getCanvasCoords = (canvas: HTMLCanvasElement, e: React.MouseEvent<HTMLCanvasElement>) => {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    return {
+      canvasX: (e.clientX - rect.left) * scaleX,
+      canvasY: (e.clientY - rect.top) * scaleY,
+      cssX: e.clientX - rect.left,
+      cssY: e.clientY - rect.top,
+      rectWidth: rect.width,
+      rectHeight: rect.height,
+    };
+  };
+
+  const HIT_RADIUS = 26; // 判定半径を快適なサイズに拡大
+
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+
+    const { canvasX, canvasY, cssX, cssY, rectWidth, rectHeight } = getCanvasCoords(canvas, e);
 
     let found: Room | null = null;
     for (const r of floorRooms) {
-      if (Math.hypot(r.x - x, r.y - y) <= 20) {
+      if (Math.hypot(r.x - canvasX, r.y - canvasY) <= HIT_RADIUS) {
         found = r;
         break;
       }
@@ -199,7 +214,10 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
     setHoveredRoom(found);
     onHoverRoom(found);
     if (found) {
-      setTooltipPos({ x: x + 15, y: y + 15 });
+      // 画面端でのツールチップのはみ出し防止
+      const offsetX = cssX > rectWidth - 220 ? -210 : 15;
+      const offsetY = cssY > rectHeight - 200 ? -180 : 15;
+      setTooltipPos({ x: cssX + offsetX, y: cssY + offsetY });
     } else {
       setTooltipPos(null);
     }
@@ -208,12 +226,11 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
   const handleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+
+    const { canvasX, canvasY } = getCanvasCoords(canvas, e);
 
     for (const r of floorRooms) {
-      if (Math.hypot(r.x - x, r.y - y) <= 20) {
+      if (Math.hypot(r.x - canvasX, r.y - canvasY) <= HIT_RADIUS) {
         onSelectRoom(r);
         if (r.type === 'stairs_up' && currentFloor < dungeon.floor_count) {
           onFloorChange(currentFloor + 1);
