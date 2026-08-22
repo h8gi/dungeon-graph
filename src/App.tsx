@@ -109,7 +109,6 @@ export const App: React.FC = () => {
                     selectedRoom={selectedRoom}
                     onSelectRoom={setSelectedRoom}
                     onHoverRoom={setHoveredRoom}
-                    onFloorChange={setCurrentFloor}
                   />
                 ) : (
                   <DungeonView3D

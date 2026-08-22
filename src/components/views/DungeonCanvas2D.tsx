@@ -10,7 +10,6 @@ interface DungeonCanvas2DProps {
   selectedRoom: Room | null;
   onSelectRoom: (room: Room | null) => void;
   onHoverRoom: (room: Room | null) => void;
-  onFloorChange: (floor: number) => void;
 }
 
 export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
@@ -21,7 +20,6 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
   selectedRoom,
   onSelectRoom,
   onHoverRoom,
-  onFloorChange,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [hoveredRoom, setHoveredRoom] = useState<Room | null>(null);
@@ -232,11 +230,6 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
     for (const r of floorRooms) {
       if (Math.hypot(r.x - canvasX, r.y - canvasY) <= HIT_RADIUS) {
         onSelectRoom(r);
-        if (r.type === 'stairs_up' && currentFloor < dungeon.floor_count) {
-          onFloorChange(currentFloor + 1);
-        } else if (r.type === 'stairs_down' && currentFloor > 1) {
-          onFloorChange(currentFloor - 1);
-        }
         return;
       }
     }
@@ -283,12 +276,6 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
             )}
             {hoveredRoom.is_articulation && (
               <div className="font-semibold text-rose-400">⚠️ 切断点 (Articulation Point)</div>
-            )}
-            {hoveredRoom.type === 'stairs_up' && (
-              <div className="font-semibold text-sky-400">👉 クリックで上の階へ移動</div>
-            )}
-            {hoveredRoom.type === 'stairs_down' && (
-              <div className="font-semibold text-orange-400">👉 クリックで下の階へ移動</div>
             )}
           </div>
         </div>
