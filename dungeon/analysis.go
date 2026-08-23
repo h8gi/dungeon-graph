@@ -135,28 +135,38 @@ func analyzeGraph(unifiedGraph *igraph.Graph, floorCount, roomsPerFloor int) (*G
 	return result, nil
 }
 
-// analyzeDirectedFlow constructs directed hallways (with one-way shortcuts) and evaluates
+// analyzeDirectedFlow constructs directed hallways (with one-way shortcuts and locked doors) and evaluates
 // reachability and MaxFlow from start (0) to boss.
 func analyzeDirectedFlow(
 	totalRooms int,
 	allEdges []igraph.Edge,
 	mainEdgeSet, interFloorEdgeSet map[string]bool,
+	lockKeys []LockKey,
 	bossID int,
 	rng *rand.Rand,
 ) ([]Hallway, float64, bool, error) {
 	var hallways []Hallway
 	var directedEdges []igraph.Edge
 
+	doorKeyMap := make(map[string]int)
+	for _, lk := range lockKeys {
+		doorKeyMap[fmtEdgeKey(lk.DoorFrom, lk.DoorTo)] = lk.ID
+	}
+
 	for _, e := range allEdges {
 		u, v := e.From, e.To
 		key := fmtEdgeKey(u, v)
 		isMain := mainEdgeSet[key]
 		isInter := interFloorEdgeSet[key]
+		lockKeyID := doorKeyMap[key]
+		isLocked := lockKeyID > 0
 
 		isOneWay := false
 		hType := "normal"
 
-		if !isMain && !isInter && rng.Float64() < 0.35 {
+		if isLocked {
+			hType = "locked_door"
+		} else if !isMain && !isInter && rng.Float64() < 0.35 {
 			isOneWay = true
 			hType = "one_way"
 		}
@@ -167,6 +177,8 @@ func analyzeDirectedFlow(
 			IsMain:       isMain,
 			IsInterFloor: isInter,
 			IsOneWay:     isOneWay,
+			IsLocked:     isLocked,
+			LockKeyID:    lockKeyID,
 			Type:         hType,
 		})
 

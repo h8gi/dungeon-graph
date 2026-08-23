@@ -181,7 +181,15 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
         ctx.moveTo(uPos.x, uPos.y);
         ctx.lineTo(vPos.x, vPos.y);
 
-        if (h.is_main && showMainPath) {
+        const lockKey = dungeon.lock_keys?.find((k) => k.id === h.lock_key_id);
+
+        if (h.is_locked) {
+          ctx.strokeStyle = lockKey ? lockKey.color : '#f43f5e';
+          ctx.lineWidth = Math.min(Math.max(4 * zoom, 2.5), 6);
+          ctx.setLineDash([6, 3]);
+          ctx.shadowColor = lockKey ? lockKey.color : '#f43f5e';
+          ctx.shadowBlur = 8;
+        } else if (h.is_main && showMainPath) {
           ctx.strokeStyle = '#fbbf24';
           ctx.lineWidth = Math.min(Math.max(4.5 * zoom, 3), 7);
           ctx.shadowColor = '#f59e0b';
@@ -196,10 +204,31 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
           ctx.shadowBlur = 0;
         }
         ctx.stroke();
+        ctx.setLineDash([]);
         ctx.shadowBlur = 0;
 
-        // Draw arrow for one-way hallways
-        if (h.is_one_way) {
+        // Draw lock icon on locked door hallways
+        if (h.is_locked) {
+          const midX = (uPos.x + vPos.x) / 2;
+          const midY = (uPos.y + vPos.y) / 2;
+          const badgeRadius = Math.min(Math.max(10 * zoom, 8), 16);
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(midX, midY, badgeRadius, 0, Math.PI * 2);
+          ctx.fillStyle = '#0f172a';
+          ctx.fill();
+          ctx.strokeStyle = lockKey ? lockKey.color : '#f43f5e';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.font = `${Math.round(badgeRadius * 1.1)}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('🔒', midX, midY);
+          ctx.restore();
+        } else if (h.is_one_way) {
+          // Draw arrow for one-way hallways
           const midX = (uPos.x + vPos.x) / 2;
           const midY = (uPos.y + vPos.y) / 2;
           const angle = Math.atan2(vPos.y - uPos.y, vPos.x - uPos.x);
@@ -493,6 +522,14 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
             <div>PageRank: <span className="font-mono text-slate-200">{hoveredRoom.pagerank ? hoveredRoom.pagerank.toFixed(4) : '-'}</span></div>
             {hoveredRoom.biome && (
               <div className="text-sky-400">🏞️ バイオーム: {getBiomeLabel(hoveredRoom.biome)} (#{hoveredRoom.community_id})</div>
+            )}
+            {dungeon.lock_keys?.some((k) => k.room_id === hoveredRoom.id) && (
+              <div className="font-bold text-amber-300 flex items-center gap-1">
+                <span>🔑</span>
+                <span>
+                  {dungeon.lock_keys.find((k) => k.room_id === hoveredRoom.id)?.name} (扉 #{dungeon.lock_keys.find((k) => k.room_id === hoveredRoom.id)?.door_from}-{dungeon.lock_keys.find((k) => k.room_id === hoveredRoom.id)?.door_to} を解錠)
+                </span>
+              </div>
             )}
             {hoveredRoom.is_articulation && (
               <div className="font-semibold text-rose-400">⚠️ 切断点 (Articulation Point)</div>

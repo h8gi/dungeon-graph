@@ -37,19 +37,32 @@ export interface Room {
   biome: BiomeType;
 }
 
+export interface LockKey {
+  id: number;
+  name: string;
+  room_id: number;
+  door_from: number;
+  door_to: number;
+  floor: number;
+  color: string;
+}
+
 export interface Hallway {
   from: number;
   to: number;
   is_main: boolean;
   is_inter_floor: boolean;
   is_one_way: boolean;
-  type: 'normal' | 'one_way' | 'warp' | string;
+  is_locked?: boolean;
+  lock_key_id?: number;
+  type: 'normal' | 'one_way' | 'warp' | 'locked_door' | string;
 }
 
 export interface Dungeon {
   seed: number;
   rooms: Room[];
   hallways: Hallway[];
+  lock_keys?: LockKey[];
   main_path: number[];
   boss_id: number;
   key_id: number;

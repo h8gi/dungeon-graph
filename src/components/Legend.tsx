@@ -38,6 +38,13 @@ export const Legend: React.FC = () => {
         ))}
         <div className="flex items-center justify-between pt-1 text-[11px]">
           <div className="flex items-center gap-2">
+            <span className="text-xs">🔒</span>
+            <span className="font-semibold text-slate-200">施錠扉 (Locked Door)</span>
+          </div>
+          <span className="text-[10px] text-slate-400 font-mono">橋・進行ロック</span>
+        </div>
+        <div className="flex items-center justify-between text-[11px]">
+          <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-purple-500 shrink-0" />
             <span className="font-semibold text-slate-200">一方通行通路 ➔</span>
           </div>

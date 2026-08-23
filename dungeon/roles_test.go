@@ -38,7 +38,7 @@ func TestAssignRoomRoles(t *testing.T) {
 		t.Fatalf("analyzeGraph failed: %v", err)
 	}
 
-	keyID := assignRoomRoles(rooms, analysis)
+	keyID := assignRoomRoles(rooms, analysis, nil)
 
 	// Check Start and Boss
 	if rooms[0].Type != RoomStart {
