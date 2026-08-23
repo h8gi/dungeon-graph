@@ -84,6 +84,7 @@ type LayoutMethod string
 const (
 	LayoutFruchtermanReingold LayoutMethod = "fruchterman_reingold"
 	LayoutKamadaKawai         LayoutMethod = "kamada_kawai"
+	LayoutSugiyama           LayoutMethod = "sugiyama"
 	LayoutRandom              LayoutMethod = "random"
 )
 

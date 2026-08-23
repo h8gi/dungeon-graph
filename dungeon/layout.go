@@ -43,6 +43,61 @@ func applyFloorLayout(
 	switch method {
 	case LayoutKamadaKawai:
 		mat, err = layoutGraph.LayoutKamadaKawai(igraph.KamadaKawaiOptions{Seed: &seedVal})
+	case LayoutSugiyama:
+		// Build layer assignments based on distance from the floor's entrance node (0)
+		startSel, _ := igraph.VertexIDs(0)
+		allSel := igraph.AllVertices()
+		distMat, distErr := layoutGraph.Distances(startSel, allSel, igraph.PathOptions{})
+		var layers []int
+		var dagEdges []igraph.Edge
+
+		if distErr == nil {
+			layers = make([]int, roomsPerFloor)
+			for i := 0; i < roomsPerFloor; i++ {
+				d, _ := distMat.At(0, i)
+				if math.IsInf(d, 0) || d < 0 {
+					layers[i] = 0
+				} else {
+					layers[i] = int(d)
+				}
+			}
+
+			for _, e := range floorLocalEdges {
+				du, dv := layers[e.From], layers[e.To]
+				if du < dv {
+					dagEdges = append(dagEdges, igraph.Edge{From: e.From, To: e.To})
+				} else if du > dv {
+					dagEdges = append(dagEdges, igraph.Edge{From: e.To, To: e.From})
+				} else {
+					if e.From < e.To {
+						dagEdges = append(dagEdges, igraph.Edge{From: e.From, To: e.To})
+					} else {
+						dagEdges = append(dagEdges, igraph.Edge{From: e.To, To: e.From})
+					}
+				}
+			}
+		}
+
+		if len(dagEdges) > 0 {
+			dagGraph, dagErr := igraph.NewGraphFromEdges(roomsPerFloor, dagEdges, true)
+			if dagErr == nil {
+				mat, err = dagGraph.LayoutSugiyama(layers, igraph.SugiyamaOptions{
+					HGap:    1.5,
+					VGap:    1.5,
+					MaxIter: 100,
+				})
+				dagGraph.Close()
+			}
+		}
+
+		// Fallback to FruchtermanReingold if Sugiyama failed or couldn't run
+		rows, _ := mat.Dims()
+		if err != nil || rows == 0 {
+			mat, err = layoutGraph.LayoutFruchtermanReingold(igraph.FruchtermanReingoldOptions{
+				Seed:  &seedVal,
+				NIter: 500,
+			})
+		}
 	case LayoutRandom:
 		mat, err = layoutGraph.LayoutRandom(igraph.LayoutRandomOptions{Seed: &seedVal})
 	default: // LayoutFruchtermanReingold

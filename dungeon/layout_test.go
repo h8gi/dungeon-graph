@@ -17,6 +17,7 @@ func TestApplyFloorLayout(t *testing.T) {
 	methods := []LayoutMethod{
 		LayoutFruchtermanReingold,
 		LayoutKamadaKawai,
+		LayoutSugiyama,
 		LayoutRandom,
 	}
 

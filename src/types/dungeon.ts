@@ -71,7 +71,7 @@ export interface Dungeon {
   is_reachable: boolean;
 }
 
-export type LayoutMethod = 'fruchterman_reingold' | 'kamada_kawai' | 'random';
+export type LayoutMethod = 'fruchterman_reingold' | 'kamada_kawai' | 'sugiyama' | 'random';
 export type TopologyMethod = 'delaunay' | 'gabriel' | 'relative_neighborhood' | 'knn';
 
 export interface GenerateConfig {
