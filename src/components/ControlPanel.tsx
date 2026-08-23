@@ -104,7 +104,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         {/* Layout Method */}
         <div>
           <label htmlFor="layoutMethod" className="block text-slate-300 font-medium mb-1">
-            力学モデルレイアウト:
+            部屋配置レイアウト:
           </label>
           <select
             id="layoutMethod"
@@ -113,7 +113,8 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             className="w-full rounded-lg border border-slate-700 bg-slate-800/90 px-2.5 py-1.5 text-slate-200 outline-none focus:border-indigo-500 transition-colors text-xs"
           >
             <option value="fruchterman_reingold">Fruchterman-Reingold (力学モデル)</option>
-            <option value="kamada_kawai">Kamada-Kwai (応力分散)</option>
+            <option value="kamada_kawai">Kamada-Kawai (応力分散モデル)</option>
+            <option value="sugiyama">Sugiyama 階層レイアウト (進行DAG)</option>
             <option value="random">Random (完全ランダム)</option>
           </select>
         </div>

@@ -132,7 +132,7 @@ func TestGenerateMultiFloorDungeon(t *testing.T) {
 }
 
 func TestGenerateDungeonLayoutMethods(t *testing.T) {
-	methods := []LayoutMethod{LayoutFruchtermanReingold, LayoutKamadaKawai, LayoutRandom}
+	methods := []LayoutMethod{LayoutFruchtermanReingold, LayoutKamadaKawai, LayoutSugiyama, LayoutRandom}
 	for _, m := range methods {
 		cfg := GenerateConfig{
 			FloorCount:    2,
