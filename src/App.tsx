@@ -10,7 +10,7 @@ import { StatsBar } from './components/StatsBar';
 import { FloorTabs } from './components/FloorTabs';
 import { DungeonCanvas2D } from './components/views/DungeonCanvas2D';
 import { DungeonView3D } from './components/views/DungeonView3D';
-import { AlgorithmCodexModal } from './components/AlgorithmCodexModal';
+import { AlgorithmGuideModal } from './components/AlgorithmGuideModal';
 
 export const App: React.FC = () => {
   const [dungeon, setDungeon] = useState<Dungeon | null>(null);
@@ -22,12 +22,12 @@ export const App: React.FC = () => {
   const [showMainPath, setShowMainPath] = useState<boolean>(true);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [isCodexOpen, setIsCodexOpen] = useState<boolean>(false);
-  const [codexInitialEntryId, setCodexInitialEntryId] = useState<string | null>(null);
+  const [isGuideOpen, setIsGuideOpen] = useState<boolean>(false);
+  const [guideInitialTab, setGuideInitialTab] = useState<'topology' | 'layout'>('topology');
 
-  const handleOpenCodex = useCallback((entryId?: string) => {
-    setCodexInitialEntryId(entryId || null);
-    setIsCodexOpen(true);
+  const handleOpenGuide = useCallback((tab?: 'topology' | 'layout') => {
+    setGuideInitialTab(tab || 'topology');
+    setIsGuideOpen(true);
   }, []);
 
   const [config, setConfig] = useState<GenerateConfig>({
@@ -62,7 +62,7 @@ export const App: React.FC = () => {
   return (
     <div className="min-h-screen xl:h-screen flex flex-col bg-slate-950 text-slate-100 overflow-x-hidden xl:overflow-hidden">
       {/* 1. Global Header */}
-      <Header config={config} onOpenCodex={handleOpenCodex} />
+      <Header config={config} onOpenGuide={handleOpenGuide} />
 
       {error && (
         <div className="mx-4 mt-2 p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
@@ -79,7 +79,7 @@ export const App: React.FC = () => {
             onChangeConfig={setConfig}
             onGenerate={handleGenerate}
             isLoading={isLoading}
-            onOpenCodex={handleOpenCodex}
+            onOpenGuide={handleOpenGuide}
           />
 
           <DisplaySettings
@@ -89,7 +89,6 @@ export const App: React.FC = () => {
             onChangeViewMode={setViewMode}
             showMainPath={showMainPath}
             onToggleMainPath={setShowMainPath}
-            onOpenCodex={handleOpenCodex}
           />
         </aside>
 
@@ -137,16 +136,16 @@ export const App: React.FC = () => {
 
         {/* Right Column (col-span-3): Inspector & Legend */}
         <aside className="xl:col-span-3 flex flex-col gap-3.5 xl:overflow-y-auto pl-0.5 custom-scrollbar">
-          <RoomInspector room={hoveredRoom || selectedRoom} lockKeys={dungeon?.lock_keys} onOpenCodex={handleOpenCodex} />
-          <Legend colorMode={colorMode} />
+          <RoomInspector room={hoveredRoom || selectedRoom} lockKeys={dungeon?.lock_keys} />
+          <Legend />
         </aside>
       </div>
 
-      {/* Educational Algorithm Codex Modal */}
-      <AlgorithmCodexModal
-        isOpen={isCodexOpen}
-        onClose={() => setIsCodexOpen(false)}
-        initialEntryId={codexInitialEntryId}
+      {/* Algorithm Guide Modal */}
+      <AlgorithmGuideModal
+        isOpen={isGuideOpen}
+        onClose={() => setIsGuideOpen(false)}
+        initialTab={guideInitialTab}
       />
     </div>
   );

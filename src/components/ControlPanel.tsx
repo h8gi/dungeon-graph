@@ -1,14 +1,13 @@
 import React from 'react';
 import { GenerateConfig, LayoutMethod, TopologyMethod } from '../types/dungeon';
-import { HelpTooltip } from './HelpTooltip';
-import { Sparkles, Sliders } from 'lucide-react';
+import { Sparkles, Sliders, HelpCircle } from 'lucide-react';
 
 interface ControlPanelProps {
   config: GenerateConfig;
   onChangeConfig: (config: GenerateConfig) => void;
   onGenerate: () => void;
   isLoading: boolean;
-  onOpenCodex?: (entryId: string) => void;
+  onOpenGuide?: (tab: 'topology' | 'layout') => void;
 }
 
 export const ControlPanel: React.FC<ControlPanelProps> = ({
@@ -16,7 +15,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   onChangeConfig,
   onGenerate,
   isLoading,
-  onOpenCodex,
+  onOpenGuide,
 }) => {
   return (
     <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-4 shadow-lg backdrop-blur-sm">
@@ -71,10 +70,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         {/* Loop Rate */}
         <div>
           <div className="flex justify-between items-center mb-1 text-slate-300 font-medium">
-            <div className="flex items-center gap-1">
-              <label htmlFor="loopRate">ループ経路率:</label>
-              <HelpTooltip entryId="mst" onOpenCodex={onOpenCodex} />
-            </div>
+            <label htmlFor="loopRate">ループ経路率:</label>
             <span className="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-mono font-bold">
               {Math.round(config.loop_rate * 100)}%
             </span>
@@ -97,10 +93,17 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             <label htmlFor="topologyMethod" className="text-slate-300 font-medium">
               通路生成アルゴリズム:
             </label>
-            <HelpTooltip
-              entryId={config.topology_method === 'relative_neighborhood' ? 'rng' : config.topology_method || 'delaunay'}
-              onOpenCodex={onOpenCodex}
-            />
+            {onOpenGuide && (
+              <button
+                type="button"
+                onClick={() => onOpenGuide('topology')}
+                className="text-[11px] text-indigo-400 hover:text-indigo-300 transition-colors flex items-center gap-1 cursor-pointer"
+                title="通路生成アルゴリズムの解説を見る"
+              >
+                <HelpCircle className="w-3 h-3" />
+                <span>解説</span>
+              </button>
+            )}
           </div>
           <select
             id="topologyMethod"
@@ -121,7 +124,17 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             <label htmlFor="layoutMethod" className="text-slate-300 font-medium">
               部屋配置レイアウト:
             </label>
-            <HelpTooltip entryId={config.layout_method} onOpenCodex={onOpenCodex} />
+            {onOpenGuide && (
+              <button
+                type="button"
+                onClick={() => onOpenGuide('layout')}
+                className="text-[11px] text-indigo-400 hover:text-indigo-300 transition-colors flex items-center gap-1 cursor-pointer"
+                title="部屋配置レイアウトの解説を見る"
+              >
+                <HelpCircle className="w-3 h-3" />
+                <span>解説</span>
+              </button>
+            )}
           </div>
           <select
             id="layoutMethod"

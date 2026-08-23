@@ -5,10 +5,10 @@ import { Castle, Layers, FileCode, Gamepad2 } from 'lucide-react';
 
 interface HeaderProps {
   config: GenerateConfig;
-  onOpenCodex?: (entryId?: string) => void;
+  onOpenGuide?: (tab?: 'topology' | 'layout') => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ config, onOpenCodex }) => {
+export const Header: React.FC<HeaderProps> = ({ config, onOpenGuide }) => {
   const [isExporting, setIsExporting] = useState(false);
 
   const handleExport = async (url: string, filename: string) => {
@@ -43,16 +43,15 @@ export const Header: React.FC<HeaderProps> = ({ config, onOpenCodex }) => {
         </div>
       </div>
 
-      {/* Right: Codex & Export Actions */}
+      {/* Right: Guide & Export Actions */}
       <div className="flex items-center gap-2">
-        {onOpenCodex && (
+        {onOpenGuide && (
           <button
-            onClick={() => onOpenCodex()}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/50 transition-all cursor-pointer mr-2 shadow-sm"
-            title="グラフ理論と生成アルゴリズムの図鑑を開く"
+            onClick={() => onOpenGuide('topology')}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors cursor-pointer mr-2"
+            title="アルゴリズム解説ガイドを開く"
           >
-            <span>📚</span>
-            <span>アルゴリズム図鑑</span>
+            <span>アルゴリズム解説</span>
           </button>
         )}
 

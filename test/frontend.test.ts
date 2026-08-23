@@ -79,31 +79,27 @@ describe('l10n and BiomeType Validation', () => {
   });
 });
 
-describe('Codex and Heatmap Validation', () => {
-  it('should contain all required algorithm codex entries', async () => {
-    const { CODEX_ENTRIES } = await import('../src/data/codex');
-    expect(CODEX_ENTRIES.length).toBeGreaterThanOrEqual(10);
-    const requiredIds = ['delaunay', 'gabriel', 'rng', 'mst', 'sugiyama', 'betweenness', 'closeness', 'pagerank', 'articulation', 'lock_key'];
-    for (const id of requiredIds) {
-      const entry = CODEX_ENTRIES.find((e) => e.id === id);
-      expect(entry).toBeDefined();
-      expect(entry?.title).toBeTruthy();
-      expect(entry?.summary).toBeTruthy();
-      expect(entry?.mathConcept).toBeTruthy();
-      expect(entry?.gameApplication).toBeTruthy();
+describe('Algorithm Guide Validation', () => {
+  it('should contain topology and layout sections with clear explanations', async () => {
+    const { ALGORITHM_GUIDE_SECTIONS } = await import('../src/data/codex');
+    expect(ALGORITHM_GUIDE_SECTIONS.length).toBe(2);
+
+    const topologySection = ALGORITHM_GUIDE_SECTIONS.find((s) => s.id === 'topology');
+    expect(topologySection).toBeDefined();
+    expect(topologySection?.items.length).toBe(4);
+
+    const layoutSection = ALGORITHM_GUIDE_SECTIONS.find((s) => s.id === 'layout');
+    expect(layoutSection).toBeDefined();
+    expect(layoutSection?.items.length).toBe(4);
+
+    for (const section of ALGORITHM_GUIDE_SECTIONS) {
+      for (const item of section.items) {
+        expect(item.name).toBeTruthy();
+        expect(item.badge).toBeTruthy();
+        expect(item.description).toBeTruthy();
+        expect(item.visualEffect).toBeTruthy();
+        expect(item.bestFor).toBeTruthy();
+      }
     }
-  });
-
-  it('should compute heatmap colors correctly across metrics', async () => {
-    const { getRoomColor, interpolateHeatmap } = await import('../src/utils/constants');
-    const colorLow = interpolateHeatmap(0.0, 0.0, 1.0);
-    const colorHigh = interpolateHeatmap(1.0, 0.0, 1.0);
-    expect(colorLow).toMatch(/^rgb\(\d+,\s*\d+,\s*\d+\)$/);
-    expect(colorHigh).toMatch(/^rgb\(\d+,\s*\d+,\s*\d+\)$/);
-    expect(colorLow).not.toBe(colorHigh);
-
-    const room = { type: 'normal' as RoomType, community_id: 0, betweenness: 0.25 };
-    const heatColor = getRoomColor(room, 'betweenness');
-    expect(heatColor).toMatch(/^rgb\(\d+,\s*\d+,\s*\d+\)$/);
   });
 });
