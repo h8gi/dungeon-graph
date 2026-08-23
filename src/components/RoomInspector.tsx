@@ -121,12 +121,12 @@ export const RoomInspector: React.FC<RoomInspectorProps> = ({ room, lockKeys }) 
         </div>
 
         <div className="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800/80">
-          <div className="text-slate-400 text-[10px]">Betweenness Centrality</div>
+          <div className="text-slate-400 text-[10px]">Betweenness</div>
           <div className="font-mono text-slate-200 font-semibold mt-0.5">{room.betweenness.toFixed(4)}</div>
         </div>
 
         <div className="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800/80">
-          <div className="text-slate-400 text-[10px]">Closeness Centrality</div>
+          <div className="text-slate-400 text-[10px]">Closeness</div>
           <div className="font-mono text-slate-200 font-semibold mt-0.5">
             {room.closeness ? room.closeness.toFixed(4) : '-'}
           </div>
@@ -140,9 +140,9 @@ export const RoomInspector: React.FC<RoomInspectorProps> = ({ room, lockKeys }) 
         </div>
 
         <div className="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800/80">
-          <div className="text-slate-400 text-[10px]">切断点 (要衝判定)</div>
+          <div className="text-slate-400 text-[10px]">要衝判定 (切断点)</div>
           <div className={`font-bold mt-0.5 ${room.is_articulation ? 'text-rose-400' : 'text-slate-400'}`}>
-            {room.is_articulation ? 'YES ⚠️ (切断点)' : 'NO (通常)'}
+            {room.is_articulation ? 'YES (切断点)' : 'NO (通常)'}
           </div>
         </div>
       </div>

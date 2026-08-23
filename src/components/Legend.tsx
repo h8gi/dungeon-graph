@@ -7,7 +7,7 @@ export const Legend: React.FC = () => {
     <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-4 shadow-lg backdrop-blur-sm">
       <div className="flex items-center gap-2 mb-2.5 text-slate-100 font-bold text-xs">
         <Info className="w-4 h-4 text-amber-400" />
-        <span>凡例（Graph 役割一覧）</span>
+        <span>凡例（部屋の役割一覧）</span>
       </div>
 
       <div className="space-y-1.5 text-xs text-slate-300">
@@ -25,13 +25,13 @@ export const Legend: React.FC = () => {
               {key === 'boss' && '最上階最遠'}
               {key === 'mid_boss' && '主経路切断点'}
               {key === 'gate' && '要衝切断点'}
-              {key === 'shop' && '高Closeness'}
-              {key === 'rest' && '第2Closeness'}
-              {key === 'guard_post' && '高PageRank'}
-              {key === 'key' && '高Betweenness'}
+              {key === 'shop' && '高アクセス'}
+              {key === 'rest' && '休憩所'}
+              {key === 'guard_post' && '警備室'}
+              {key === 'key' && '鍵部屋'}
               {key === 'stairs_up' && '上り階層接続'}
               {key === 'stairs_down' && '下り階層接続'}
-              {key === 'treasure' && '葉ノード (次数1)'}
+              {key === 'treasure' && '宝箱部屋'}
               {key === 'normal' && '一般部屋'}
             </span>
           </div>

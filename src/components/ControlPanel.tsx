@@ -1,12 +1,13 @@
 import React from 'react';
 import { GenerateConfig, LayoutMethod, TopologyMethod } from '../types/dungeon';
-import { Sparkles, Sliders } from 'lucide-react';
+import { Sparkles, Sliders, HelpCircle } from 'lucide-react';
 
 interface ControlPanelProps {
   config: GenerateConfig;
   onChangeConfig: (config: GenerateConfig) => void;
   onGenerate: () => void;
   isLoading: boolean;
+  onOpenGuide?: (tab: 'topology' | 'layout') => void;
 }
 
 export const ControlPanel: React.FC<ControlPanelProps> = ({
@@ -14,12 +15,15 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   onChangeConfig,
   onGenerate,
   isLoading,
+  onOpenGuide,
 }) => {
   return (
     <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-4 shadow-lg backdrop-blur-sm">
-      <div className="flex items-center gap-2 mb-3 text-slate-100 font-bold text-xs">
-        <Sliders className="w-4 h-4 text-indigo-400" />
-        <span>ダンジョン生成パラメータ</span>
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2 text-slate-100 font-bold text-xs">
+          <Sliders className="w-4 h-4 text-indigo-400" />
+          <span>ダンジョン生成パラメータ</span>
+        </div>
       </div>
 
       <div className="space-y-3.5 text-xs">
@@ -85,9 +89,22 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
         {/* Topology Method */}
         <div>
-          <label htmlFor="topologyMethod" className="block text-slate-300 font-medium mb-1">
-            通路生成アルゴリズム:
-          </label>
+          <div className="flex items-center justify-between mb-1">
+            <label htmlFor="topologyMethod" className="text-slate-300 font-medium">
+              通路生成アルゴリズム:
+            </label>
+            {onOpenGuide && (
+              <button
+                type="button"
+                onClick={() => onOpenGuide('topology')}
+                className="text-[11px] text-indigo-400 hover:text-indigo-300 transition-colors flex items-center gap-1 cursor-pointer"
+                title="通路生成アルゴリズムの解説を見る"
+              >
+                <HelpCircle className="w-3 h-3" />
+                <span>解説</span>
+              </button>
+            )}
+          </div>
           <select
             id="topologyMethod"
             value={config.topology_method || 'delaunay'}
@@ -103,9 +120,22 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
         {/* Layout Method */}
         <div>
-          <label htmlFor="layoutMethod" className="block text-slate-300 font-medium mb-1">
-            部屋配置レイアウト:
-          </label>
+          <div className="flex items-center justify-between mb-1">
+            <label htmlFor="layoutMethod" className="text-slate-300 font-medium">
+              部屋配置レイアウト:
+            </label>
+            {onOpenGuide && (
+              <button
+                type="button"
+                onClick={() => onOpenGuide('layout')}
+                className="text-[11px] text-indigo-400 hover:text-indigo-300 transition-colors flex items-center gap-1 cursor-pointer"
+                title="部屋配置レイアウトの解説を見る"
+              >
+                <HelpCircle className="w-3 h-3" />
+                <span>解説</span>
+              </button>
+            )}
+          </div>
           <select
             id="layoutMethod"
             value={config.layout_method}

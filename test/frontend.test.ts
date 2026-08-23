@@ -78,3 +78,28 @@ describe('l10n and BiomeType Validation', () => {
     expect(getBiomeLabel(undefined, 'en')).toBe('Unassigned');
   });
 });
+
+describe('Algorithm Guide Validation', () => {
+  it('should contain topology and layout sections with clear explanations', async () => {
+    const { ALGORITHM_GUIDE_SECTIONS } = await import('../src/data/codex');
+    expect(ALGORITHM_GUIDE_SECTIONS.length).toBe(2);
+
+    const topologySection = ALGORITHM_GUIDE_SECTIONS.find((s) => s.id === 'topology');
+    expect(topologySection).toBeDefined();
+    expect(topologySection?.items.length).toBe(4);
+
+    const layoutSection = ALGORITHM_GUIDE_SECTIONS.find((s) => s.id === 'layout');
+    expect(layoutSection).toBeDefined();
+    expect(layoutSection?.items.length).toBe(4);
+
+    for (const section of ALGORITHM_GUIDE_SECTIONS) {
+      for (const item of section.items) {
+        expect(item.name).toBeTruthy();
+        expect(item.badge).toBeTruthy();
+        expect(item.description).toBeTruthy();
+        expect(item.visualEffect).toBeTruthy();
+        expect(item.bestFor).toBeTruthy();
+      }
+    }
+  });
+});

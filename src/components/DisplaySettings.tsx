@@ -33,7 +33,7 @@ export const DisplaySettings: React.FC<DisplaySettingsProps> = ({
           <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-slate-950 border border-slate-800">
             <button
               onClick={() => onChangeViewMode('2d')}
-              className={`flex items-center justify-center gap-1.5 py-1.5 rounded-md font-semibold text-xs transition-all ${
+              className={`flex items-center justify-center gap-1.5 py-1.5 rounded-md font-semibold text-xs transition-all cursor-pointer ${
                 viewMode === '2d'
                   ? 'bg-indigo-600 text-white shadow-sm'
                   : 'text-slate-400 hover:text-slate-200'
@@ -44,7 +44,7 @@ export const DisplaySettings: React.FC<DisplaySettingsProps> = ({
             </button>
             <button
               onClick={() => onChangeViewMode('3d')}
-              className={`flex items-center justify-center gap-1.5 py-1.5 rounded-md font-semibold text-xs transition-all ${
+              className={`flex items-center justify-center gap-1.5 py-1.5 rounded-md font-semibold text-xs transition-all cursor-pointer ${
                 viewMode === '3d'
                   ? 'bg-indigo-600 text-white shadow-sm'
                   : 'text-slate-400 hover:text-slate-200'

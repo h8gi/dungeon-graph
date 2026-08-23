@@ -10,6 +10,7 @@ import { StatsBar } from './components/StatsBar';
 import { FloorTabs } from './components/FloorTabs';
 import { DungeonCanvas2D } from './components/views/DungeonCanvas2D';
 import { DungeonView3D } from './components/views/DungeonView3D';
+import { AlgorithmGuideModal } from './components/AlgorithmGuideModal';
 
 export const App: React.FC = () => {
   const [dungeon, setDungeon] = useState<Dungeon | null>(null);
@@ -21,6 +22,13 @@ export const App: React.FC = () => {
   const [showMainPath, setShowMainPath] = useState<boolean>(true);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [isGuideOpen, setIsGuideOpen] = useState<boolean>(false);
+  const [guideInitialTab, setGuideInitialTab] = useState<'topology' | 'layout'>('topology');
+
+  const handleOpenGuide = useCallback((tab?: 'topology' | 'layout') => {
+    setGuideInitialTab(tab || 'topology');
+    setIsGuideOpen(true);
+  }, []);
 
   const [config, setConfig] = useState<GenerateConfig>({
     floor_count: 3,
@@ -54,7 +62,7 @@ export const App: React.FC = () => {
   return (
     <div className="min-h-screen xl:h-screen flex flex-col bg-slate-950 text-slate-100 overflow-x-hidden xl:overflow-hidden">
       {/* 1. Global Header */}
-      <Header config={config} />
+      <Header config={config} onOpenGuide={handleOpenGuide} />
 
       {error && (
         <div className="mx-4 mt-2 p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
@@ -71,6 +79,7 @@ export const App: React.FC = () => {
             onChangeConfig={setConfig}
             onGenerate={handleGenerate}
             isLoading={isLoading}
+            onOpenGuide={handleOpenGuide}
           />
 
           <DisplaySettings
@@ -131,6 +140,13 @@ export const App: React.FC = () => {
           <Legend />
         </aside>
       </div>
+
+      {/* Algorithm Guide Modal */}
+      <AlgorithmGuideModal
+        isOpen={isGuideOpen}
+        onClose={() => setIsGuideOpen(false)}
+        initialTab={guideInitialTab}
+      />
     </div>
   );
 };
