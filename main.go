@@ -22,7 +22,11 @@ func main() {
 	if err != nil {
 		log.Fatalf("failed to create sub filesystem: %v", err)
 	}
-	mux.Handle("/", http.FileServer(http.FS(sub)))
+	fileServer := http.FileServer(http.FS(sub))
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
+		fileServer.ServeHTTP(w, r)
+	})
 
 	// 2. Dungeon APIs
 	mux.HandleFunc("/api/generate", handleGenerate)
