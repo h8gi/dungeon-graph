@@ -5,10 +5,9 @@ import { Castle, Layers, FileCode, Gamepad2 } from 'lucide-react';
 
 interface HeaderProps {
   config: GenerateConfig;
-  onOpenGuide?: (tab?: 'topology' | 'layout') => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ config, onOpenGuide }) => {
+export const Header: React.FC<HeaderProps> = ({ config }) => {
   const [isExporting, setIsExporting] = useState(false);
 
   const handleExport = async (url: string, filename: string) => {
@@ -43,18 +42,8 @@ export const Header: React.FC<HeaderProps> = ({ config, onOpenGuide }) => {
         </div>
       </div>
 
-      {/* Right: Guide & Export Actions */}
+      {/* Right: Export Actions */}
       <div className="flex items-center gap-2">
-        {onOpenGuide && (
-          <button
-            onClick={() => onOpenGuide('topology')}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors cursor-pointer mr-2"
-            title="アルゴリズム解説ガイドを開く"
-          >
-            <span>アルゴリズム解説</span>
-          </button>
-        )}
-
         <span className="text-xs text-slate-400 mr-1 hidden sm:inline">エクスポート:</span>
         <button
           onClick={() => handleExport('/api/export/graphml', 'dungeon.graphml')}

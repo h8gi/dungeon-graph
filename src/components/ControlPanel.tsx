@@ -24,6 +24,17 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
           <Sliders className="w-4 h-4 text-indigo-400" />
           <span>ダンジョン生成パラメータ</span>
         </div>
+        {onOpenGuide && (
+          <button
+            type="button"
+            onClick={() => onOpenGuide('topology')}
+            className="text-[11px] text-indigo-400 hover:text-indigo-300 font-medium flex items-center gap-1 cursor-pointer transition-colors px-1.5 py-0.5 rounded hover:bg-slate-800"
+            title="アルゴリズム解説ガイドを開く"
+          >
+            <HelpCircle className="w-3.5 h-3.5" />
+            <span>解説ガイド</span>
+          </button>
+        )}
       </div>
 
       <div className="space-y-3.5 text-xs">
