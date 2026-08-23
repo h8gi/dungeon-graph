@@ -52,10 +52,9 @@ export interface Hallway {
   to: number;
   is_main: boolean;
   is_inter_floor: boolean;
-  is_one_way: boolean;
   is_locked?: boolean;
   lock_key_id?: number;
-  type: 'normal' | 'one_way' | 'warp' | 'locked_door' | string;
+  type: 'normal' | 'locked_door' | 'warp' | string;
 }
 
 export interface Dungeon {

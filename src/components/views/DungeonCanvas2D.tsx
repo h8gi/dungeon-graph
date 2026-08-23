@@ -194,10 +194,6 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
           ctx.lineWidth = Math.min(Math.max(4.5 * zoom, 3), 7);
           ctx.shadowColor = '#f59e0b';
           ctx.shadowBlur = 10;
-        } else if (h.is_one_way) {
-          ctx.strokeStyle = '#a855f7';
-          ctx.lineWidth = Math.min(Math.max(2.5 * zoom, 2), 5);
-          ctx.shadowBlur = 0;
         } else {
           ctx.strokeStyle = '#334155';
           ctx.lineWidth = Math.min(Math.max(2.5 * zoom, 1.8), 4.5);
@@ -226,24 +222,6 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText('🔒', midX, midY);
-          ctx.restore();
-        } else if (h.is_one_way) {
-          // Draw arrow for one-way hallways
-          const midX = (uPos.x + vPos.x) / 2;
-          const midY = (uPos.y + vPos.y) / 2;
-          const angle = Math.atan2(vPos.y - uPos.y, vPos.x - uPos.x);
-          const arrowSize = Math.min(Math.max(9 * zoom, 7), 14);
-
-          ctx.save();
-          ctx.translate(midX, midY);
-          ctx.rotate(angle);
-          ctx.fillStyle = '#c084fc';
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.lineTo(-arrowSize, -arrowSize / 2);
-          ctx.lineTo(-arrowSize, arrowSize / 2);
-          ctx.closePath();
-          ctx.fill();
           ctx.restore();
         }
       }

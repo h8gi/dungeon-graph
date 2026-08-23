@@ -60,10 +60,9 @@ type Hallway struct {
 	To           int    `json:"to"`
 	IsMain       bool   `json:"is_main"`
 	IsInterFloor bool   `json:"is_inter_floor"` // 階層間を跨ぐ階段エッジ
-	IsOneWay     bool   `json:"is_one_way"`     // 一方通行（段差・ショートカット）
 	IsLocked     bool   `json:"is_locked"`      // 施錠された扉
 	LockKeyID    int    `json:"lock_key_id"`    // 解錠に必要なLockKeyのID (0なら未施錠)
-	Type         string `json:"type"`           // "normal", "one_way", "warp", "locked_door"
+	Type         string `json:"type"`           // "normal", "locked_door", "warp"
 }
 
 type Dungeon struct {
