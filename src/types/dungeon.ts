@@ -37,6 +37,7 @@ export interface Hallway {
 }
 
 export interface Dungeon {
+  seed: number;
   rooms: Room[];
   hallways: Hallway[];
   main_path: number[];
@@ -51,6 +52,7 @@ export interface Dungeon {
 export type LayoutMethod = 'fruchterman_reingold' | 'kamada_kawai' | 'random';
 
 export interface GenerateConfig {
+  seed?: number;
   floor_count: number;
   rooms_per_floor: number;
   loop_rate: number;

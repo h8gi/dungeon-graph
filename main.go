@@ -34,8 +34,8 @@ func main() {
 	mux.HandleFunc("/api/export/tiled", handleExportTiled)
 
 	port := "8080"
-	fmt.Printf("🏰 Graph Dungeon Server running on http://localhost:%s\n", port)
-	fmt.Println("👉 Open your browser to test the interactive Dungeon Generator!")
+	fmt.Printf("🏰 Go API Server running on http://localhost:%s\n", port)
+
 
 	if err := http.ListenAndServe(":"+port, mux); err != nil {
 		log.Fatalf("server failed: %v", err)

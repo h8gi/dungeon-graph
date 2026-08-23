@@ -6,6 +6,51 @@ import (
 )
 
 
+func TestDeterministicSeedGeneration(t *testing.T) {
+	seedVal := int64(12345678)
+	cfg := GenerateConfig{
+		Seed:          &seedVal,
+		FloorCount:    3,
+		RoomsPerFloor: 8,
+		LoopRate:      0.2,
+		LayoutMethod:  LayoutFruchtermanReingold,
+	}
+
+	d1, err1 := GenerateDungeon(cfg)
+	if err1 != nil {
+		t.Fatalf("GenerateDungeon d1 failed: %v", err1)
+	}
+
+	d2, err2 := GenerateDungeon(cfg)
+	if err2 != nil {
+		t.Fatalf("GenerateDungeon d2 failed: %v", err2)
+	}
+
+	if d1.Seed != seedVal || d2.Seed != seedVal {
+		t.Errorf("expected seed %d, got d1=%d, d2=%d", seedVal, d1.Seed, d2.Seed)
+	}
+
+	if d1.BossID != d2.BossID {
+		t.Errorf("seed mismatch: bossID d1=%d, d2=%d", d1.BossID, d2.BossID)
+	}
+
+	if d1.KeyID != d2.KeyID {
+		t.Errorf("seed mismatch: keyID d1=%d, d2=%d", d1.KeyID, d2.KeyID)
+	}
+
+	if len(d1.Hallways) != len(d2.Hallways) {
+		t.Errorf("seed mismatch: hallways count d1=%d, d2=%d", len(d1.Hallways), len(d2.Hallways))
+	}
+
+	for i := range d1.Rooms {
+		r1 := d1.Rooms[i]
+		r2 := d2.Rooms[i]
+		if r1.Type != r2.Type || r1.Distance != r2.Distance || r1.CommunityID != r2.CommunityID {
+			t.Errorf("room %d mismatch under same seed", i)
+		}
+	}
+}
+
 func TestGenerateMultiFloorDungeon(t *testing.T) {
 	cfg := GenerateConfig{
 		FloorCount:    3,
@@ -87,7 +132,7 @@ func TestGenerateMultiFloorDungeon(t *testing.T) {
 }
 
 func TestGenerateDungeonLayoutMethods(t *testing.T) {
-	methods := []string{"fruchterman_reingold", "kamada_kawai", "random"}
+	methods := []LayoutMethod{LayoutFruchtermanReingold, LayoutKamadaKawai, LayoutRandom}
 	for _, m := range methods {
 		cfg := GenerateConfig{
 			FloorCount:    2,
