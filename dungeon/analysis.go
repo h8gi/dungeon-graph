@@ -7,15 +7,15 @@ import (
 	"github.com/h8gi/go-igraph"
 )
 
-var defaultBiomeNames = []string{
-	"岩石・洞窟区画",
-	"古代礼拝堂",
-	"地下水脈エリア",
-	"溶岩・錬金工房",
-	"魔導図書館",
-	"暗黒回廊",
-	"居住・兵舎エリア",
-	"竜のネスト",
+var defaultBiomes = []BiomeType{
+	BiomeRockCavern,
+	BiomeAncientShrine,
+	BiomeWaterway,
+	BiomeLavaForge,
+	BiomeMagicLibrary,
+	BiomeDarkCorridor,
+	BiomeBarracks,
+	BiomeDragonNest,
 }
 
 // GraphAnalysisResult holds graph metrics and topology features calculated across all floors.
@@ -27,7 +27,7 @@ type GraphAnalysisResult struct {
 	Degrees            []int
 	ArticulationPoints map[int]bool
 	CommunityIDs       []int
-	Biomes             []string
+	Biomes             []BiomeType
 	BossID             int
 	MainPath           []int
 	MainEdgeSet        map[string]bool
@@ -51,7 +51,7 @@ func analyzeGraph(unifiedGraph *igraph.Graph, floorCount, roomsPerFloor int) (*G
 		Degrees:            make([]int, totalRooms),
 		ArticulationPoints: make(map[int]bool),
 		CommunityIDs:       make([]int, totalRooms),
-		Biomes:             make([]string, totalRooms),
+		Biomes:             make([]BiomeType, totalRooms),
 		MainEdgeSet:        make(map[string]bool),
 	}
 
@@ -127,8 +127,8 @@ func analyzeGraph(unifiedGraph *igraph.Graph, floorCount, roomsPerFloor int) (*G
 		for i := 0; i < totalRooms; i++ {
 			cID := partition.Membership[i]
 			result.CommunityIDs[i] = cID
-			biomeIndex := cID % len(defaultBiomeNames)
-			result.Biomes[i] = defaultBiomeNames[biomeIndex]
+			biomeIndex := cID % len(defaultBiomes)
+			result.Biomes[i] = defaultBiomes[biomeIndex]
 		}
 	}
 

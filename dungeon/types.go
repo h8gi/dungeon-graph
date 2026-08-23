@@ -17,19 +17,32 @@ const (
 	RoomNormal     RoomType = "normal"
 )
 
+type BiomeType string
+
+const (
+	BiomeRockCavern    BiomeType = "rock_cavern"
+	BiomeAncientShrine BiomeType = "ancient_shrine"
+	BiomeWaterway      BiomeType = "waterway"
+	BiomeLavaForge     BiomeType = "lava_forge"
+	BiomeMagicLibrary  BiomeType = "magic_library"
+	BiomeDarkCorridor  BiomeType = "dark_corridor"
+	BiomeBarracks      BiomeType = "barracks"
+	BiomeDragonNest    BiomeType = "dragon_nest"
+)
+
 type Room struct {
-	ID             int      `json:"id"`
-	Floor          int      `json:"floor"` // 1-indexed
-	X              float64  `json:"x"`
-	Y              float64  `json:"y"`
-	Type           RoomType `json:"type"`
-	Distance       int      `json:"distance"`
-	Betweenness    float64  `json:"betweenness"`
-	Closeness      float64  `json:"closeness"`
-	PageRank       float64  `json:"pagerank"`
-	IsArticulation bool     `json:"is_articulation"`
-	CommunityID    int      `json:"community_id"`
-	Biome          string   `json:"biome"`
+	ID             int       `json:"id"`
+	Floor          int       `json:"floor"` // 1-indexed
+	X              float64   `json:"x"`
+	Y              float64   `json:"y"`
+	Type           RoomType  `json:"type"`
+	Distance       int       `json:"distance"`
+	Betweenness    float64   `json:"betweenness"`
+	Closeness      float64   `json:"closeness"`
+	PageRank       float64   `json:"pagerank"`
+	IsArticulation bool      `json:"is_articulation"`
+	CommunityID    int       `json:"community_id"`
+	Biome          BiomeType `json:"biome"`
 }
 
 type Hallway struct {

@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { Dungeon, Room, ColorMode } from '../../types/dungeon';
 import { getRoomColor, ROOM_TYPE_META } from '../../utils/constants';
+import { getBiomeLabel } from '../../utils/l10n';
 import { ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 
 interface DungeonCanvas2DProps {
@@ -491,7 +492,7 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
             <div>Closeness: <span className="font-mono text-slate-200">{hoveredRoom.closeness ? hoveredRoom.closeness.toFixed(4) : '-'}</span></div>
             <div>PageRank: <span className="font-mono text-slate-200">{hoveredRoom.pagerank ? hoveredRoom.pagerank.toFixed(4) : '-'}</span></div>
             {hoveredRoom.biome && (
-              <div className="text-sky-400">🏞️ バイオーム: {hoveredRoom.biome} (#{hoveredRoom.community_id})</div>
+              <div className="text-sky-400">🏞️ バイオーム: {getBiomeLabel(hoveredRoom.biome)} (#{hoveredRoom.community_id})</div>
             )}
             {hoveredRoom.is_articulation && (
               <div className="font-semibold text-rose-400">⚠️ 切断点 (Articulation Point)</div>
