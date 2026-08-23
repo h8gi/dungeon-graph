@@ -62,7 +62,7 @@ export const App: React.FC = () => {
   return (
     <div className="min-h-screen xl:h-screen flex flex-col bg-slate-950 text-slate-100 overflow-x-hidden xl:overflow-hidden">
       {/* 1. Global Header */}
-      <Header config={config} onOpenGuide={handleOpenGuide} />
+      <Header config={config} />
 
       {error && (
         <div className="mx-4 mt-2 p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
