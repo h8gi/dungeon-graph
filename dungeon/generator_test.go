@@ -259,7 +259,7 @@ func TestCentralityRoleAssignments(t *testing.T) {
 	t.Logf("Centrality Roles verified: Shop=%t, Rest=%t, GuardPost=%t", hasShop, hasRest, hasGuard)
 }
 
-func TestDirectedMaxFlowAnalysis(t *testing.T) {
+func TestDungeonReachabilityAndFlow(t *testing.T) {
 	cfg := GenerateConfig{
 		FloorCount:    3,
 		RoomsPerFloor: 10,
@@ -278,15 +278,14 @@ func TestDirectedMaxFlowAnalysis(t *testing.T) {
 		t.Errorf("expected positive MaxFlowValue, got %f", d.MaxFlowValue)
 	}
 
-	hasOneWay := false
-	for _, h := range d.Hallways {
-		if h.IsOneWay {
-			hasOneWay = true
-			break
+	// Verify all rooms have a non-negative distance and are accessible
+	for _, r := range d.Rooms {
+		if r.ID != 0 && r.Distance <= 0 {
+			t.Errorf("room #%d has invalid distance %d (unreachable)", r.ID, r.Distance)
 		}
 	}
 
-	t.Logf("Directed Flow Test: IsReachable=%t, MaxFlowValue=%.1f, HasOneWay=%t", d.IsReachable, d.MaxFlowValue, hasOneWay)
+	t.Logf("Reachability Test: IsReachable=%t, MaxFlowValue=%.1f, TotalRooms=%d", d.IsReachable, d.MaxFlowValue, d.TotalRooms)
 }
 
 func TestFrontendValidation(t *testing.T) {

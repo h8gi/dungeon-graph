@@ -31,7 +31,6 @@ func ExportGraphML(d *Dungeon) (string, error) {
 	// Keys for Edge attributes
 	sb.WriteString("  <key id=\"is_main\" for=\"edge\" attr.name=\"is_main\" attr.type=\"boolean\"/>\n")
 	sb.WriteString("  <key id=\"is_inter_floor\" for=\"edge\" attr.name=\"is_inter_floor\" attr.type=\"boolean\"/>\n")
-	sb.WriteString("  <key id=\"is_one_way\" for=\"edge\" attr.name=\"is_one_way\" attr.type=\"boolean\"/>\n")
 	sb.WriteString("  <key id=\"is_locked\" for=\"edge\" attr.name=\"is_locked\" attr.type=\"boolean\"/>\n")
 	sb.WriteString("  <key id=\"lock_key_id\" for=\"edge\" attr.name=\"lock_key_id\" attr.type=\"int\"/>\n")
 	sb.WriteString("  <key id=\"edge_type\" for=\"edge\" attr.name=\"edge_type\" attr.type=\"string\"/>\n")
@@ -60,7 +59,6 @@ func ExportGraphML(d *Dungeon) (string, error) {
 		sb.WriteString(fmt.Sprintf("    <edge id=\"e%d\" source=\"n%d\" target=\"n%d\">\n", i, h.From, h.To))
 		sb.WriteString(fmt.Sprintf("      <data key=\"is_main\">%t</data>\n", h.IsMain))
 		sb.WriteString(fmt.Sprintf("      <data key=\"is_inter_floor\">%t</data>\n", h.IsInterFloor))
-		sb.WriteString(fmt.Sprintf("      <data key=\"is_one_way\">%t</data>\n", h.IsOneWay))
 		sb.WriteString(fmt.Sprintf("      <data key=\"is_locked\">%t</data>\n", h.IsLocked))
 		sb.WriteString(fmt.Sprintf("      <data key=\"lock_key_id\">%d</data>\n", h.LockKeyID))
 		sb.WriteString(fmt.Sprintf("      <data key=\"edge_type\">%s</data>\n", h.Type))
