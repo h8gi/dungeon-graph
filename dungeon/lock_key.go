@@ -90,21 +90,44 @@ func generateLockKeyPairs(
 		})
 	}
 
-	// Sort candidates: prioritize main path bridges, then by distance from start
-	sort.Slice(candidates, func(i, j int) bool {
-		if candidates[i].isMain != candidates[j].isMain {
-			return candidates[i].isMain // Main path bridges first
+	// 2. Group candidates by floor to ensure balanced distribution across floors
+	candidatesByFloor := make(map[int][]lockCandidate)
+	maxFloor := 1
+	for _, c := range candidates {
+		candidatesByFloor[c.floor] = append(candidatesByFloor[c.floor], c)
+		if c.floor > maxFloor {
+			maxFloor = c.floor
 		}
-		return candidates[i].dist < candidates[j].dist
-	})
-
-	assignedKeyRooms := make(map[int]bool)
-	maxLocks := 3
-	if len(candidates) < maxLocks {
-		maxLocks = len(candidates)
 	}
 
-	for _, cand := range candidates {
+	// Sort candidates within each floor: main path bridges first, then by distance
+	for f := range candidatesByFloor {
+		sort.Slice(candidatesByFloor[f], func(i, j int) bool {
+			if candidatesByFloor[f][i].isMain != candidatesByFloor[f][j].isMain {
+				return candidatesByFloor[f][i].isMain
+			}
+			return candidatesByFloor[f][i].dist < candidatesByFloor[f][j].dist
+		})
+	}
+
+	// Round-robin selection of candidates across floors (up to maxLocks)
+	var orderedCandidates []lockCandidate
+	maxLocks := 3
+	if maxFloor > maxLocks {
+		maxLocks = maxFloor
+	}
+
+	for round := 0; round < 3; round++ {
+		for f := 1; f <= maxFloor; f++ {
+			if round < len(candidatesByFloor[f]) {
+				orderedCandidates = append(orderedCandidates, candidatesByFloor[f][round])
+			}
+		}
+	}
+
+	assignedKeyRooms := make(map[int]bool)
+
+	for _, cand := range orderedCandidates {
 		if len(lockKeys) >= maxLocks {
 			break
 		}
@@ -152,13 +175,22 @@ func generateLockKeyPairs(
 				continue // unreachable when door is closed
 			}
 
-			// Scoring: prefer rooms off the main path, high betweenness, or leaf nodes
+			// Scoring:
+			// 1. Heavy bonus for same-floor placement (natural exploration on the same floor)
+			// 2. Bonus for leaf nodes (dead-ends/treasure spots)
+			// 3. Bonus for side-branches off the main path
 			score := r.Betweenness * 10.0
+			if r.Floor == cand.floor {
+				score += 50.0 // Strong preference for the same floor
+			} else if r.Floor < cand.floor {
+				score += float64(r.Floor) * 5.0
+			}
+
 			if !cand.isMain || !analysis.MainEdgeSet[fmtEdgeKey(cand.doorFrom, i)] {
-				score += 5.0
+				score += 10.0
 			}
 			if i < len(analysis.Degrees) && analysis.Degrees[i] == 1 {
-				score += 15.0 // Leaf/dead-end treasure spot
+				score += 20.0 // Leaf/dead-end treasure spot
 			}
 
 			keyRoomPool = append(keyRoomPool, keyRoomCandidate{roomID: i, score: score})
