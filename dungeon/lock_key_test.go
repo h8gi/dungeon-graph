@@ -93,3 +93,55 @@ func TestGenerateLockKeyPairs(t *testing.T) {
 		}
 	}
 }
+
+func TestLockKeyFloorBalancedDistribution(t *testing.T) {
+	floorCount := 3
+	roomsPerFloor := 10
+	trials := 50
+
+	keyFloorCount := make(map[int]int)
+	doorFloorCount := make(map[int]int)
+	sameFloorKeyCount := 0
+	totalLocks := 0
+
+	for seed := int64(1); seed <= int64(trials); seed++ {
+		cfg := GenerateConfig{
+			Seed:          &seed,
+			FloorCount:    floorCount,
+			RoomsPerFloor: roomsPerFloor,
+			LoopRate:      0.2,
+		}
+		d, err := GenerateDungeon(cfg)
+		if err != nil {
+			t.Fatalf("GenerateDungeon failed: %v", err)
+		}
+
+		for _, lk := range d.LockKeys {
+			keyRoom := d.Rooms[lk.RoomID]
+			keyFloorCount[keyRoom.Floor]++
+			doorFloorCount[lk.Floor]++
+			if keyRoom.Floor == lk.Floor {
+				sameFloorKeyCount++
+			}
+			totalLocks++
+		}
+	}
+
+	// Verify all floors have keys and doors
+	for f := 1; f <= floorCount; f++ {
+		if keyFloorCount[f] == 0 {
+			t.Errorf("expected floor %d to have keys, got 0", f)
+		}
+		if doorFloorCount[f] == 0 {
+			t.Errorf("expected floor %d to have doors, got 0", f)
+		}
+	}
+
+	sameFloorRate := float64(sameFloorKeyCount) / float64(totalLocks)
+	if sameFloorRate < 0.6 {
+		t.Errorf("expected same-floor key locality >= 60%%, got %.1f%%", sameFloorRate*100)
+	}
+
+	t.Logf("Floor Distribution Verified: TotalLocks=%d, SameFloorRate=%.1f%%, KeyDistribution=%v, DoorDistribution=%v",
+		totalLocks, sameFloorRate*100, keyFloorCount, doorFloorCount)
+}
