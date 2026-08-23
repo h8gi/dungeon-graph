@@ -3,7 +3,6 @@ import { Dungeon, Room, GenerateConfig, ColorMode, ViewMode } from './types/dung
 import { generateDungeonApi } from './services/api';
 import { Header } from './components/Header';
 import { ControlPanel } from './components/ControlPanel';
-import { ExportPanel } from './components/ExportPanel';
 import { DisplaySettings } from './components/DisplaySettings';
 import { Legend } from './components/Legend';
 import { RoomInspector } from './components/RoomInspector';
@@ -52,54 +51,50 @@ export const App: React.FC = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-8">
-      <div className="max-w-7xl mx-auto space-y-6">
-        <Header />
+    <div className="min-h-screen xl:h-screen flex flex-col bg-slate-950 text-slate-100 overflow-x-hidden xl:overflow-hidden">
+      {/* 1. Global Header */}
+      <Header config={config} />
 
-        {error && (
-          <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm">
-            {error}
-          </div>
-        )}
+      {error && (
+        <div className="mx-4 mt-2 p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+          {error}
+        </div>
+      )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Sidebar (Controls) */}
-          <aside className="lg:col-span-4 space-y-4">
-            <ControlPanel
-              config={config}
-              onChangeConfig={setConfig}
-              onGenerate={handleGenerate}
-              isLoading={isLoading}
-            />
+      {/* 2. Main 3-Column Workspace */}
+      <div className="flex-1 grid grid-cols-1 xl:grid-cols-12 gap-4 p-4 min-h-0 overflow-y-auto xl:overflow-hidden">
+        {/* Left Column (col-span-3): Generation Settings & Display Options */}
+        <aside className="xl:col-span-3 flex flex-col gap-3.5 xl:overflow-y-auto pr-0.5 custom-scrollbar">
+          <ControlPanel
+            config={config}
+            onChangeConfig={setConfig}
+            onGenerate={handleGenerate}
+            isLoading={isLoading}
+          />
 
-            <DisplaySettings
-              colorMode={colorMode}
-              onChangeColorMode={setColorMode}
-              viewMode={viewMode}
-              onChangeViewMode={setViewMode}
-              showMainPath={showMainPath}
-              onToggleMainPath={setShowMainPath}
-            />
+          <DisplaySettings
+            colorMode={colorMode}
+            onChangeColorMode={setColorMode}
+            viewMode={viewMode}
+            onChangeViewMode={setViewMode}
+            showMainPath={showMainPath}
+            onToggleMainPath={setShowMainPath}
+          />
+        </aside>
 
-            <ExportPanel config={config} />
+        {/* Center Column (col-span-6): Viewport, Floor Tabs & Stats */}
+        <main className="xl:col-span-6 flex flex-col gap-3 min-h-0">
+          {dungeon && (
+            <>
+              <div className="flex items-center justify-between shrink-0">
+                <FloorTabs
+                  dungeon={dungeon}
+                  currentFloor={currentFloor}
+                  onSelectFloor={setCurrentFloor}
+                />
+              </div>
 
-            <Legend />
-
-            <RoomInspector room={hoveredRoom || selectedRoom} />
-          </aside>
-
-          {/* Right Main Area (Visualizer & Stats) */}
-          <main className="lg:col-span-8 space-y-4">
-            {dungeon && (
-              <>
-                <div className="flex items-center justify-between">
-                  <FloorTabs
-                    dungeon={dungeon}
-                    currentFloor={currentFloor}
-                    onSelectFloor={setCurrentFloor}
-                  />
-                </div>
-
+              <div className="flex-1 min-h-0 flex items-center justify-center">
                 {viewMode === '2d' ? (
                   <DungeonCanvas2D
                     dungeon={dungeon}
@@ -117,12 +112,18 @@ export const App: React.FC = () => {
                     showMainPath={showMainPath}
                   />
                 )}
+              </div>
 
-                <StatsBar dungeon={dungeon} />
-              </>
-            )}
-          </main>
-        </div>
+              <StatsBar dungeon={dungeon} />
+            </>
+          )}
+        </main>
+
+        {/* Right Column (col-span-3): Inspector & Legend */}
+        <aside className="xl:col-span-3 flex flex-col gap-3.5 xl:overflow-y-auto pl-0.5 custom-scrollbar">
+          <RoomInspector room={hoveredRoom || selectedRoom} />
+          <Legend />
+        </aside>
       </div>
     </div>
   );

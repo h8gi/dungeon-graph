@@ -16,19 +16,19 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   isLoading,
 }) => {
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5 shadow-lg backdrop-blur-sm">
-      <div className="flex items-center gap-2 mb-4 text-slate-100 font-bold text-sm">
+    <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-4 shadow-lg backdrop-blur-sm">
+      <div className="flex items-center gap-2 mb-3 text-slate-100 font-bold text-xs">
         <Sliders className="w-4 h-4 text-indigo-400" />
-        <span>ダンジョン生成設定</span>
+        <span>ダンジョン生成パラメータ</span>
       </div>
 
-      <div className="space-y-4 text-xs">
+      <div className="space-y-3.5 text-xs">
         {/* Floor Count */}
         <div>
-          <div className="flex justify-between items-center mb-1.5 text-slate-300 font-medium">
+          <div className="flex justify-between items-center mb-1 text-slate-300 font-medium">
             <label htmlFor="floorCount">階層数 (Floors):</label>
             <span className="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-mono font-bold">
-              {config.floor_count}
+              {config.floor_count}F
             </span>
           </div>
           <input
@@ -45,7 +45,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
         {/* Rooms Per Floor */}
         <div>
-          <div className="flex justify-between items-center mb-1.5 text-slate-300 font-medium">
+          <div className="flex justify-between items-center mb-1 text-slate-300 font-medium">
             <label htmlFor="roomsPerFloor">1階あたりの部屋数:</label>
             <span className="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-mono font-bold">
               {config.rooms_per_floor}
@@ -65,7 +65,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
         {/* Loop Rate */}
         <div>
-          <div className="flex justify-between items-center mb-1.5 text-slate-300 font-medium">
+          <div className="flex justify-between items-center mb-1 text-slate-300 font-medium">
             <label htmlFor="loopRate">ループ経路率:</label>
             <span className="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-mono font-bold">
               {Math.round(config.loop_rate * 100)}%
@@ -85,14 +85,14 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
         {/* Layout Method */}
         <div>
-          <label htmlFor="layoutMethod" className="block text-slate-300 font-medium mb-1.5">
-            レイアウトアルゴリズム:
+          <label htmlFor="layoutMethod" className="block text-slate-300 font-medium mb-1">
+            力学モデルレイアウト:
           </label>
           <select
             id="layoutMethod"
             value={config.layout_method}
             onChange={(e) => onChangeConfig({ ...config, layout_method: e.target.value as LayoutMethod })}
-            className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-slate-200 outline-none focus:border-indigo-500 transition-colors"
+            className="w-full rounded-lg border border-slate-700 bg-slate-800/90 px-2.5 py-1.5 text-slate-200 outline-none focus:border-indigo-500 transition-colors text-xs"
           >
             <option value="fruchterman_reingold">Fruchterman-Reingold (力学モデル)</option>
             <option value="kamada_kawai">Kamada-Kwai (応力分散)</option>
@@ -104,7 +104,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         <button
           onClick={onGenerate}
           disabled={isLoading}
-          className="w-full mt-2 flex items-center justify-center gap-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-semibold py-2.5 px-4 shadow-lg shadow-indigo-600/30 transition-all disabled:opacity-50 cursor-pointer"
+          className="w-full mt-2 flex items-center justify-center gap-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-bold py-2.5 px-4 shadow-lg shadow-indigo-600/25 transition-all disabled:opacity-50 cursor-pointer text-xs"
         >
           <Sparkles className="w-4 h-4" />
           <span>{isLoading ? '階層生成中...' : '新しいダンジョンを生成'}</span>

@@ -20,20 +20,20 @@ export const DisplaySettings: React.FC<DisplaySettingsProps> = ({
   onToggleMainPath,
 }) => {
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5 shadow-lg backdrop-blur-sm">
-      <div className="flex items-center gap-2 mb-3 text-slate-100 font-bold text-sm">
+    <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-4 shadow-lg backdrop-blur-sm">
+      <div className="flex items-center gap-2 mb-3 text-slate-100 font-bold text-xs">
         <Eye className="w-4 h-4 text-sky-400" />
-        <span>表示・描画設定</span>
+        <span>表示・カラー設定</span>
       </div>
 
       <div className="space-y-3 text-xs">
         {/* 2D / 3D Mode Toggle */}
         <div>
           <span className="block text-slate-400 mb-1.5 font-medium">描画ビュー</span>
-          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-slate-950 border border-slate-800">
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-slate-950 border border-slate-800">
             <button
               onClick={() => onChangeViewMode('2d')}
-              className={`flex items-center justify-center gap-1.5 py-1.5 rounded-md font-medium transition-all ${
+              className={`flex items-center justify-center gap-1.5 py-1.5 rounded-md font-semibold text-xs transition-all ${
                 viewMode === '2d'
                   ? 'bg-indigo-600 text-white shadow-sm'
                   : 'text-slate-400 hover:text-slate-200'
@@ -44,7 +44,7 @@ export const DisplaySettings: React.FC<DisplaySettingsProps> = ({
             </button>
             <button
               onClick={() => onChangeViewMode('3d')}
-              className={`flex items-center justify-center gap-1.5 py-1.5 rounded-md font-medium transition-all ${
+              className={`flex items-center justify-center gap-1.5 py-1.5 rounded-md font-semibold text-xs transition-all ${
                 viewMode === '3d'
                   ? 'bg-indigo-600 text-white shadow-sm'
                   : 'text-slate-400 hover:text-slate-200'
@@ -85,18 +85,18 @@ export const DisplaySettings: React.FC<DisplaySettingsProps> = ({
               />
               <span className="flex items-center gap-1.5">
                 <Palette className="w-3.5 h-3.5 text-emerald-400" />
-                バイオーム・区画別 (Louvain)
+                バイオーム別 (Louvain)
               </span>
             </label>
           </div>
         </div>
 
         {/* Main Path Toggle */}
-        <div className="pt-2 border-t border-slate-800">
+        <div className="pt-2 border-t border-slate-800/80">
           <label className="flex items-center justify-between text-slate-300 hover:text-white cursor-pointer">
             <span className="flex items-center gap-1.5">
               <Navigation className="w-3.5 h-3.5 text-amber-400" />
-              全階層最短ルートを点灯
+              最短ルートを点灯
             </span>
             <input
               type="checkbox"
