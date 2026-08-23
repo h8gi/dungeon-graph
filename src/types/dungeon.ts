@@ -12,6 +12,16 @@ export type RoomType =
   | 'stairs_down'
   | 'normal';
 
+export type BiomeType =
+  | 'rock_cavern'
+  | 'ancient_shrine'
+  | 'waterway'
+  | 'lava_forge'
+  | 'magic_library'
+  | 'dark_corridor'
+  | 'barracks'
+  | 'dragon_nest';
+
 export interface Room {
   id: number;
   floor: number;
@@ -24,7 +34,7 @@ export interface Room {
   pagerank: number;
   is_articulation: boolean;
   community_id: number;
-  biome: string;
+  biome: BiomeType;
 }
 
 export interface Hallway {

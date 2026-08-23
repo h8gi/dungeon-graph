@@ -1,6 +1,7 @@
 import React from 'react';
 import { Room } from '../types/dungeon';
 import { ROOM_TYPE_META } from '../utils/constants';
+import { getBiomeLabel } from '../utils/l10n';
 import { Scan, MousePointerClick } from 'lucide-react';
 
 interface RoomInspectorProps {
@@ -62,8 +63,8 @@ export const RoomInspector: React.FC<RoomInspectorProps> = ({ room }) => {
 
         <div className="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800/80">
           <div className="text-slate-400 text-[10px]">バイオーム / 区画</div>
-          <div className="font-bold text-sky-400 text-xs mt-0.5 truncate" title={room.biome}>
-            {room.biome || '未設定'}
+          <div className="font-bold text-sky-400 text-xs mt-0.5 truncate" title={getBiomeLabel(room.biome)}>
+            {getBiomeLabel(room.biome)}
           </div>
           <div className="text-[10px] text-slate-500 font-mono">ID #{room.community_id}</div>
         </div>

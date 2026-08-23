@@ -43,3 +43,38 @@ describe('Frontend Types and Constants Validation', () => {
     expect(color).toBe(COMMUNITY_COLORS[2 % COMMUNITY_COLORS.length]);
   });
 });
+
+describe('l10n and BiomeType Validation', () => {
+  const allBiomes = [
+    'rock_cavern',
+    'ancient_shrine',
+    'waterway',
+    'lava_forge',
+    'magic_library',
+    'dark_corridor',
+    'barracks',
+    'dragon_nest',
+  ] as const;
+
+  it('should resolve Japanese and English labels for all biomes', async () => {
+    const { getBiomeLabel, getBiomeName } = await import('../src/utils/l10n');
+    for (const b of allBiomes) {
+      const jaLabel = getBiomeLabel(b, 'ja');
+      const enLabel = getBiomeLabel(b, 'en');
+      const jaName = getBiomeName(b, 'ja');
+      const enName = getBiomeName(b, 'en');
+
+      expect(jaLabel).toBeTruthy();
+      expect(enLabel).toBeTruthy();
+      expect(jaName).toBeTruthy();
+      expect(enName).toBeTruthy();
+      expect(jaLabel).not.toBe(enLabel);
+    }
+  });
+
+  it('should fallback gracefully for undefined biome', async () => {
+    const { getBiomeLabel } = await import('../src/utils/l10n');
+    expect(getBiomeLabel(undefined, 'ja')).toBe('未設定');
+    expect(getBiomeLabel(undefined, 'en')).toBe('Unassigned');
+  });
+});
