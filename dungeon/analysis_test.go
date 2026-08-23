@@ -64,7 +64,7 @@ func TestAnalyzeGraph(t *testing.T) {
 	}
 
 	// Test analyzeDirectedFlow
-	hallways, maxFlow, isReachable, err := analyzeDirectedFlow(len(rooms), updatedEdges, analysis.MainEdgeSet, interFloorMap, analysis.BossID, rng)
+	hallways, maxFlow, isReachable, err := analyzeDirectedFlow(len(rooms), updatedEdges, analysis.MainEdgeSet, interFloorMap, nil, analysis.BossID, rng)
 	if err != nil {
 		t.Fatalf("analyzeDirectedFlow failed: %v", err)
 	}

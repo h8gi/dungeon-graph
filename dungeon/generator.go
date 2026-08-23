@@ -89,15 +89,22 @@ func GenerateDungeon(cfg GenerateConfig) (*Dungeon, error) {
 		return nil, err
 	}
 
-	// 6. Assign Specialized Room Roles
-	keyID := assignRoomRoles(rooms, analysis)
+	// 6. Generate Lock & Key Puzzle Pairs (Deadlock-Free Guarantee)
+	lockKeys, _, err := generateLockKeyPairs(unifiedGraph, rooms, allEdges, analysis, interFloorEdgeMap, rng)
+	if err != nil {
+		return nil, err
+	}
 
-	// 7. Analyze Directed Flow & Hallway Types
+	// 7. Assign Specialized Room Roles
+	keyID := assignRoomRoles(rooms, analysis, lockKeys)
+
+	// 8. Analyze Directed Flow & Hallway Types
 	hallways, maxFlowVal, isReachable, err := analyzeDirectedFlow(
 		totalRooms,
 		allEdges,
 		analysis.MainEdgeSet,
 		interFloorEdgeMap,
+		lockKeys,
 		analysis.BossID,
 		rng,
 	)
@@ -109,6 +116,7 @@ func GenerateDungeon(cfg GenerateConfig) (*Dungeon, error) {
 		Seed:         seed,
 		Rooms:        rooms,
 		Hallways:     hallways,
+		LockKeys:     lockKeys,
 		MainPath:     analysis.MainPath,
 		BossID:       analysis.BossID,
 		KeyID:        keyID,

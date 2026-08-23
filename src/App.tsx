@@ -127,7 +127,7 @@ export const App: React.FC = () => {
 
         {/* Right Column (col-span-3): Inspector & Legend */}
         <aside className="xl:col-span-3 flex flex-col gap-3.5 xl:overflow-y-auto pl-0.5 custom-scrollbar">
-          <RoomInspector room={hoveredRoom || selectedRoom} />
+          <RoomInspector room={hoveredRoom || selectedRoom} lockKeys={dungeon?.lock_keys} />
           <Legend />
         </aside>
       </div>

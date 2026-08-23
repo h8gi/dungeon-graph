@@ -1,14 +1,15 @@
 import React from 'react';
-import { Room } from '../types/dungeon';
+import { Room, LockKey } from '../types/dungeon';
 import { ROOM_TYPE_META } from '../utils/constants';
 import { getBiomeLabel } from '../utils/l10n';
-import { Scan, MousePointerClick } from 'lucide-react';
+import { Scan, MousePointerClick, KeyRound } from 'lucide-react';
 
 interface RoomInspectorProps {
   room: Room | null;
+  lockKeys?: LockKey[];
 }
 
-export const RoomInspector: React.FC<RoomInspectorProps> = ({ room }) => {
+export const RoomInspector: React.FC<RoomInspectorProps> = ({ room, lockKeys }) => {
   if (!room) {
     return (
       <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-4 shadow-lg backdrop-blur-sm">
@@ -26,6 +27,7 @@ export const RoomInspector: React.FC<RoomInspectorProps> = ({ room }) => {
   }
 
   const meta = ROOM_TYPE_META[room.type];
+  const lockKey = lockKeys?.find((k) => k.room_id === room.id);
 
   return (
     <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-4 shadow-lg backdrop-blur-sm">
@@ -52,6 +54,18 @@ export const RoomInspector: React.FC<RoomInspectorProps> = ({ room }) => {
           {meta?.label}
         </span>
       </div>
+
+      {lockKey && (
+        <div className="mb-3 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center gap-2 text-xs">
+          <KeyRound className="w-4 h-4 text-amber-400 shrink-0" />
+          <div>
+            <div className="font-bold text-amber-300">{lockKey.name}</div>
+            <div className="text-[10px] text-slate-400">
+              {lockKey.floor}F の扉 (#{lockKey.door_from} ↔ #{lockKey.door_to}) を解錠
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-2 text-xs">
         <div className="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800/80">

@@ -2,8 +2,8 @@ package dungeon
 
 // assignRoomRoles applies calculated metrics to rooms and assigns specialized roles
 // (Start, Boss, MidBoss, Gate, Shop, Rest, GuardPost, Key, Treasure, Normal)
-// based on graph topology and centralities. Returns keyID.
-func assignRoomRoles(rooms []Room, analysis *GraphAnalysisResult) int {
+// based on graph topology, centralities, and generated lock-key pairs. Returns primaryKeyID.
+func assignRoomRoles(rooms []Room, analysis *GraphAnalysisResult, lockKeys []LockKey) int {
 	totalRooms := len(rooms)
 
 	// 1. Populate rooms with metrics
@@ -106,20 +106,32 @@ func assignRoomRoles(rooms []Room, analysis *GraphAnalysisResult) int {
 		rooms[guardID].Type = RoomGuardPost
 	}
 
-	// 8. Key: Normal room with highest Betweenness Centrality
-	keyID := -1
-	maxBetweenness := -1.0
-	for i := 1; i < totalRooms; i++ {
-		if rooms[i].Type != RoomNormal {
-			continue
-		}
-		if rooms[i].Betweenness > maxBetweenness {
-			maxBetweenness = rooms[i].Betweenness
-			keyID = i
+	// 8. Lock Keys: Assign RoomKey to all designated key rooms
+	primaryKeyID := -1
+	for _, lk := range lockKeys {
+		if lk.RoomID > 0 && lk.RoomID < totalRooms && lk.RoomID != analysis.BossID {
+			rooms[lk.RoomID].Type = RoomKey
+			if primaryKeyID == -1 {
+				primaryKeyID = lk.RoomID
+			}
 		}
 	}
-	if keyID != -1 {
-		rooms[keyID].Type = RoomKey
+
+	// Fallback Key: If no lockKeys were generated, use highest Betweenness normal room
+	if primaryKeyID == -1 {
+		maxBetweenness := -1.0
+		for i := 1; i < totalRooms; i++ {
+			if rooms[i].Type != RoomNormal {
+				continue
+			}
+			if rooms[i].Betweenness > maxBetweenness {
+				maxBetweenness = rooms[i].Betweenness
+				primaryKeyID = i
+			}
+		}
+		if primaryKeyID != -1 {
+			rooms[primaryKeyID].Type = RoomKey
+		}
 	}
 
 	// 9. Treasure: Leaf nodes (Degree == 1) that are normal rooms
@@ -132,5 +144,5 @@ func assignRoomRoles(rooms []Room, analysis *GraphAnalysisResult) int {
 		}
 	}
 
-	return keyID
+	return primaryKeyID
 }
