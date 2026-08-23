@@ -21,12 +21,51 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
   onSelectRoom,
   onHoverRoom,
 }) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [hoveredRoom, setHoveredRoom] = useState<Room | null>(null);
   const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
+  const [dimensions, setDimensions] = useState<{ width: number; height: number }>({
+    width: 800,
+    height: 600,
+  });
 
   const floorRooms = dungeon.rooms.filter((r) => r.floor === currentFloor);
   const roomMap = new Map<number, Room>(dungeon.rooms.map((r) => [r.id, r]));
+
+  // Auto-resize Canvas to fill entire container
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const { width, height } = entry.contentRect;
+        if (width > 0 && height > 0) {
+          setDimensions({ width, height });
+        }
+      }
+    });
+
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
+  // Compute scale and offset to fit 800x600 logical coordinate space into the container
+  const getTransform = useCallback(() => {
+    const baseW = 800;
+    const baseH = 600;
+    const padding = 50;
+
+    const availableW = Math.max(dimensions.width - padding * 2, 100);
+    const availableH = Math.max(dimensions.height - padding * 2, 100);
+
+    const scale = Math.min(availableW / baseW, availableH / baseH);
+    const offsetX = (dimensions.width - baseW * scale) / 2;
+    const offsetY = (dimensions.height - baseH * scale) / 2;
+
+    return { scale, offsetX, offsetY };
+  }, [dimensions]);
 
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
@@ -34,27 +73,36 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Handle high DPI
-    const width = 800;
-    const height = 600;
+    const dpr = window.devicePixelRatio || 1;
+    const { width, height } = dimensions;
+
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    ctx.scale(dpr, dpr);
 
     ctx.clearRect(0, 0, width, height);
 
-    // 1. Grid Background
-    ctx.strokeStyle = '#1e293b';
+    // 1. Seamless Full-bleed Background Grid
+    ctx.strokeStyle = '#172033';
     ctx.lineWidth = 1;
-    for (let x = 0; x < width; x += 40) {
+    const gridSize = 36;
+    for (let x = 0; x <= width; x += gridSize) {
       ctx.beginPath();
       ctx.moveTo(x, 0);
       ctx.lineTo(x, height);
       ctx.stroke();
     }
-    for (let y = 0; y < height; y += 40) {
+    for (let y = 0; y <= height; y += gridSize) {
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(width, y);
       ctx.stroke();
     }
+
+    const { scale, offsetX, offsetY } = getTransform();
+
+    const toScreenX = (x: number) => x * scale + offsetX;
+    const toScreenY = (y: number) => y * scale + offsetY;
 
     // 2. Draw Hallways
     dungeon.hallways.forEach((h) => {
@@ -67,11 +115,16 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
 
       if (!isUOnFloor && !isVOnFloor) return;
 
+      const ux = toScreenX(u.x);
+      const uy = toScreenY(u.y);
+      const vx = toScreenX(v.x);
+      const vy = toScreenY(v.y);
+
       if (h.is_inter_floor) {
-        // Stairs connection
-        const onFloorNode = isUOnFloor ? u : v;
+        // Stairs Connection Highlight
+        const onFloorNode = isUOnFloor ? { x: ux, y: uy } : { x: vx, y: vy };
         ctx.beginPath();
-        ctx.arc(onFloorNode.x, onFloorNode.y, 22, 0, Math.PI * 2);
+        ctx.arc(onFloorNode.x, onFloorNode.y, 22 * scale, 0, Math.PI * 2);
         ctx.strokeStyle = '#38bdf8';
         ctx.setLineDash([4, 4]);
         ctx.lineWidth = 2.5;
@@ -82,20 +135,20 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
 
       if (isUOnFloor && isVOnFloor) {
         ctx.beginPath();
-        ctx.moveTo(u.x, u.y);
-        ctx.lineTo(v.x, v.y);
+        ctx.moveTo(ux, uy);
+        ctx.lineTo(vx, vy);
 
         if (h.is_main && showMainPath) {
           ctx.strokeStyle = '#fbbf24';
           ctx.lineWidth = 4.5;
           ctx.shadowColor = '#f59e0b';
-          ctx.shadowBlur = 8;
+          ctx.shadowBlur = 10;
         } else if (h.is_one_way) {
           ctx.strokeStyle = '#a855f7';
           ctx.lineWidth = 2.5;
           ctx.shadowBlur = 0;
         } else {
-          ctx.strokeStyle = '#475569';
+          ctx.strokeStyle = '#334155';
           ctx.lineWidth = 2.5;
           ctx.shadowBlur = 0;
         }
@@ -104,9 +157,9 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
 
         // Draw arrow for one-way hallways
         if (h.is_one_way) {
-          const midX = (u.x + v.x) / 2;
-          const midY = (u.y + v.y) / 2;
-          const angle = Math.atan2(v.y - u.y, v.x - u.x);
+          const midX = (ux + vx) / 2;
+          const midY = (uy + vy) / 2;
+          const angle = Math.atan2(vy - uy, vx - ux);
           const arrowSize = 9;
 
           ctx.save();
@@ -126,14 +179,18 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
 
     // 3. Draw Rooms
     floorRooms.forEach((r) => {
+      const rx = toScreenX(r.x);
+      const ry = toScreenY(r.y);
+
       const isSelected = selectedRoom?.id === r.id;
       const isHovered = hoveredRoom?.id === r.id;
       const nodeColor = getRoomColor(r, colorMode);
+      const nodeRadius = 14;
 
       // Articulation Point Warning Ring
       if (r.is_articulation) {
         ctx.beginPath();
-        ctx.arc(r.x, r.y, 22, 0, Math.PI * 2);
+        ctx.arc(rx, ry, 22, 0, Math.PI * 2);
         ctx.strokeStyle = '#f43f5e';
         ctx.lineWidth = 2;
         ctx.setLineDash([3, 3]);
@@ -144,7 +201,7 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
       // Selection & Hover Ring
       if (isSelected || isHovered) {
         ctx.beginPath();
-        ctx.arc(r.x, r.y, 20, 0, Math.PI * 2);
+        ctx.arc(rx, ry, 20, 0, Math.PI * 2);
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 2.5;
         ctx.stroke();
@@ -152,7 +209,7 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
 
       // Room Node Base
       ctx.beginPath();
-      ctx.arc(r.x, r.y, 14, 0, Math.PI * 2);
+      ctx.arc(rx, ry, nodeRadius, 0, Math.PI * 2);
       ctx.fillStyle = nodeColor;
       ctx.fill();
       ctx.lineWidth = 2;
@@ -164,46 +221,37 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
       ctx.font = 'bold 11px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(`${r.id}`, r.x, r.y);
+      ctx.fillText(`${r.id}`, rx, ry);
 
       // Node Type Icon above
       const icon = ROOM_TYPE_META[r.type]?.icon;
       if (icon && r.type !== 'normal') {
         ctx.font = '12px Apple Color Emoji, Segoe UI Emoji, sans-serif';
-        ctx.fillText(icon, r.x, r.y - 20);
+        ctx.fillText(icon, rx, ry - 20);
       }
     });
-  }, [dungeon, currentFloor, colorMode, showMainPath, selectedRoom, hoveredRoom, floorRooms, roomMap]);
+  }, [dungeon, currentFloor, colorMode, showMainPath, selectedRoom, hoveredRoom, floorRooms, roomMap, dimensions, getTransform]);
 
   useEffect(() => {
     draw();
   }, [draw]);
 
-  const getCanvasCoords = (canvas: HTMLCanvasElement, e: React.MouseEvent<HTMLCanvasElement>) => {
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
-    return {
-      canvasX: (e.clientX - rect.left) * scaleX,
-      canvasY: (e.clientY - rect.top) * scaleY,
-      cssX: e.clientX - rect.left,
-      cssY: e.clientY - rect.top,
-      rectWidth: rect.width,
-      rectHeight: rect.height,
-    };
-  };
-
-  const HIT_RADIUS = 26; // 判定半径を快適なサイズに拡大
+  const HIT_RADIUS = 26;
 
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
 
-    const { canvasX, canvasY, cssX, cssY, rectWidth, rectHeight } = getCanvasCoords(canvas, e);
+    const { scale, offsetX, offsetY } = getTransform();
 
     let found: Room | null = null;
     for (const r of floorRooms) {
-      if (Math.hypot(r.x - canvasX, r.y - canvasY) <= HIT_RADIUS) {
+      const rx = r.x * scale + offsetX;
+      const ry = r.y * scale + offsetY;
+      if (Math.hypot(rx - mouseX, ry - mouseY) <= HIT_RADIUS) {
         found = r;
         break;
       }
@@ -212,10 +260,9 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
     setHoveredRoom(found);
     onHoverRoom(found);
     if (found) {
-      // 画面端でのツールチップのはみ出し防止
-      const offsetX = cssX > rectWidth - 220 ? -210 : 15;
-      const offsetY = cssY > rectHeight - 200 ? -180 : 15;
-      setTooltipPos({ x: cssX + offsetX, y: cssY + offsetY });
+      const offsetTooltipX = mouseX > dimensions.width - 220 ? -210 : 15;
+      const offsetTooltipY = mouseY > dimensions.height - 200 ? -180 : 15;
+      setTooltipPos({ x: mouseX + offsetTooltipX, y: mouseY + offsetTooltipY });
     } else {
       setTooltipPos(null);
     }
@@ -224,11 +271,16 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
   const handleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
 
-    const { canvasX, canvasY } = getCanvasCoords(canvas, e);
+    const { scale, offsetX, offsetY } = getTransform();
 
     for (const r of floorRooms) {
-      if (Math.hypot(r.x - canvasX, r.y - canvasY) <= HIT_RADIUS) {
+      const rx = r.x * scale + offsetX;
+      const ry = r.y * scale + offsetY;
+      if (Math.hypot(rx - mouseX, ry - mouseY) <= HIT_RADIUS) {
         onSelectRoom(r);
         return;
       }
@@ -243,12 +295,14 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
   };
 
   return (
-    <div className="relative w-full h-full flex items-center justify-center overflow-hidden bg-slate-950">
+    <div
+      ref={containerRef}
+      className="relative w-full h-full min-h-[350px] overflow-hidden bg-slate-950 flex items-center justify-center select-none"
+    >
       <canvas
         ref={canvasRef}
-        width={800}
-        height={600}
-        className="max-w-full max-h-full object-contain cursor-crosshair block"
+        style={{ width: `${dimensions.width}px`, height: `${dimensions.height}px` }}
+        className="cursor-crosshair block"
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
         onClick={handleClick}
