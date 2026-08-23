@@ -243,12 +243,12 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
   };
 
   return (
-    <div className="relative w-full overflow-hidden rounded-xl border border-slate-700/60 bg-slate-950 shadow-2xl">
+    <div className="relative w-full h-full flex items-center justify-center overflow-hidden bg-slate-950">
       <canvas
         ref={canvasRef}
         width={800}
         height={600}
-        className="w-full h-auto cursor-crosshair block"
+        className="max-w-full max-h-full object-contain cursor-crosshair block"
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
         onClick={handleClick}

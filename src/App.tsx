@@ -82,11 +82,12 @@ export const App: React.FC = () => {
           />
         </aside>
 
-        {/* Center Column (col-span-6): Viewport, Floor Tabs & Stats */}
-        <main className="xl:col-span-6 flex flex-col gap-3 min-h-0">
+        {/* Center Column (col-span-6): Integrated Viewport (FloorTabs + Canvas + Stats) */}
+        <main className="xl:col-span-6 flex flex-col min-h-0">
           {dungeon && (
-            <>
-              <div className="flex items-center justify-between shrink-0">
+            <div className="flex-1 flex flex-col rounded-xl border border-slate-800/80 bg-slate-900/60 shadow-lg backdrop-blur-sm overflow-hidden min-h-0">
+              {/* Top Bar: Floor Tabs */}
+              <div className="px-4 py-2 border-b border-slate-800/80 bg-slate-950/40 shrink-0">
                 <FloorTabs
                   dungeon={dungeon}
                   currentFloor={currentFloor}
@@ -94,7 +95,8 @@ export const App: React.FC = () => {
                 />
               </div>
 
-              <div className="flex-1 min-h-0 flex items-center justify-center">
+              {/* Center Canvas Viewport */}
+              <div className="flex-1 min-h-[420px] xl:min-h-0 relative overflow-hidden bg-slate-950 flex items-center justify-center">
                 {viewMode === '2d' ? (
                   <DungeonCanvas2D
                     dungeon={dungeon}
@@ -114,8 +116,11 @@ export const App: React.FC = () => {
                 )}
               </div>
 
-              <StatsBar dungeon={dungeon} />
-            </>
+              {/* Bottom Bar: Stats */}
+              <div className="px-3 py-2 border-t border-slate-800/80 bg-slate-950/40 shrink-0">
+                <StatsBar dungeon={dungeon} />
+              </div>
+            </div>
           )}
         </main>
 
