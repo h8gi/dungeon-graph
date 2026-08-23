@@ -50,6 +50,7 @@ export interface Dungeon {
 }
 
 export type LayoutMethod = 'fruchterman_reingold' | 'kamada_kawai' | 'random';
+export type TopologyMethod = 'delaunay' | 'gabriel' | 'relative_neighborhood' | 'knn';
 
 export interface GenerateConfig {
   seed?: number;
@@ -57,6 +58,7 @@ export interface GenerateConfig {
   rooms_per_floor: number;
   loop_rate: number;
   layout_method: LayoutMethod;
+  topology_method?: TopologyMethod;
 }
 
 export type ColorMode = 'role' | 'community';

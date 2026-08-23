@@ -27,6 +27,7 @@ export const App: React.FC = () => {
     rooms_per_floor: 12,
     loop_rate: 0.2,
     layout_method: 'fruchterman_reingold',
+    topology_method: 'delaunay',
   });
 
   const handleGenerate = useCallback(async () => {

@@ -15,7 +15,7 @@ func TestAnalyzeGraph(t *testing.T) {
 
 	var allEdges []igraph.Edge
 	for f := 0; f < floorCount; f++ {
-		floorEdges, err := generateFloorTopology(rooms, f, roomsPerFloor, 0.2, rng)
+		floorEdges, err := generateFloorTopology(rooms, f, roomsPerFloor, 0.2, TopologyDelaunay, rng)
 		if err != nil {
 			t.Fatalf("generateFloorTopology failed: %v", err)
 		}

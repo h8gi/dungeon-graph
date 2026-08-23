@@ -36,6 +36,9 @@ func validateConfig(cfg *GenerateConfig) {
 	if cfg.LayoutMethod == "" {
 		cfg.LayoutMethod = LayoutFruchtermanReingold
 	}
+	if cfg.TopologyMethod == "" {
+		cfg.TopologyMethod = TopologyDelaunay
+	}
 }
 
 // GenerateDungeon generates a multi-floor procedural dungeon using go-igraph algorithms.
@@ -55,7 +58,7 @@ func GenerateDungeon(cfg GenerateConfig) (*Dungeon, error) {
 	// 3. Generate Intra-floor Topologies & Apply Layouts
 	var allEdges []igraph.Edge
 	for f := 0; f < cfg.FloorCount; f++ {
-		floorEdges, err := generateFloorTopology(rooms, f, cfg.RoomsPerFloor, cfg.LoopRate, rng)
+		floorEdges, err := generateFloorTopology(rooms, f, cfg.RoomsPerFloor, cfg.LoopRate, cfg.TopologyMethod, rng)
 		if err != nil {
 			return nil, err
 		}

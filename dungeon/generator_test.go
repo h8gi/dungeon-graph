@@ -151,6 +151,34 @@ func TestGenerateDungeonLayoutMethods(t *testing.T) {
 	}
 }
 
+func TestGenerateDungeonTopologyMethods(t *testing.T) {
+	methods := []TopologyMethod{
+		TopologyDelaunay,
+		TopologyGabriel,
+		TopologyRNG,
+		TopologyKNN,
+	}
+	for _, tm := range methods {
+		cfg := GenerateConfig{
+			FloorCount:     2,
+			RoomsPerFloor:  10,
+			LoopRate:       0.25,
+			TopologyMethod: tm,
+		}
+		d, err := GenerateDungeon(cfg)
+		if err != nil {
+			t.Fatalf("GenerateDungeon failed for topology method %s: %v", tm, err)
+		}
+		if len(d.Rooms) != 20 {
+			t.Errorf("expected 20 rooms for method %s, got %d", tm, len(d.Rooms))
+		}
+		if !d.IsReachable {
+			t.Errorf("expected reachable dungeon for method %s", tm)
+		}
+		t.Logf("Topology method '%s': Rooms=%d, Edges=%d, MaxFlow=%.1f", tm, len(d.Rooms), len(d.Hallways), d.MaxFlowValue)
+	}
+}
+
 func TestStairSpacingGuarantee(t *testing.T) {
 	cfg := GenerateConfig{
 		FloorCount:    3,

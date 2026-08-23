@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"math"
 	"math/rand"
-	"sort"
 
 	"github.com/h8gi/go-igraph"
 )
@@ -29,67 +28,84 @@ func initRooms(floorCount, roomsPerFloor int, rng *rand.Rand, width, height, mar
 	return rooms
 }
 
-// generateFloorTopology creates intra-floor edges using k-NN candidate generation,
+// roomsToMatrix converts a floor's room coordinates into an igraph.Matrix.
+func roomsToMatrix(rooms []Room, floorStartID, roomsPerFloor int) (igraph.Matrix, error) {
+	rows := make([][]float64, roomsPerFloor)
+	for i := 0; i < roomsPerFloor; i++ {
+		r := rooms[floorStartID+i]
+		rows[i] = []float64{r.X, r.Y}
+	}
+	return igraph.NewMatrixFromRows(rows)
+}
+
+// buildProximityCandidateEdges constructs candidate floor edges using spatial geometric graphs
+// (Delaunay triangulation, Gabriel graph, Relative Neighborhood Graph, or k-NN).
+func buildProximityCandidateEdges(
+	points igraph.Matrix,
+	roomsPerFloor int,
+	method TopologyMethod,
+) ([]igraph.Edge, error) {
+	var candidateGraph *igraph.Graph
+	var err error
+
+	switch method {
+	case TopologyGabriel:
+		candidateGraph, err = igraph.NewGabrielGraph(points)
+	case TopologyRNG:
+		candidateGraph, err = igraph.NewRelativeNeighborhoodGraph(points)
+	case TopologyKNN:
+		k := 4
+		candidateGraph, err = igraph.NewNearestNeighborGraph(points, igraph.NearestNeighborOptions{
+			MaxNeighbors: &k,
+		})
+	default: // TopologyDelaunay
+		candidateGraph, err = igraph.NewDelaunayGraph(points)
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer candidateGraph.Close()
+
+	// Ensure the candidate graph is connected; if disconnected (rare edge case with RNG), supplement with Delaunay edges
+	comp, err := candidateGraph.ConnectedComponents(igraph.ConnectednessWeak)
+	if err == nil && comp.Count > 1 {
+		delaunayGraph, dErr := igraph.NewDelaunayGraph(points)
+		if dErr == nil {
+			defer delaunayGraph.Close()
+			dEdges, _ := delaunayGraph.Edges()
+			for _, e := range dEdges {
+				adj, _ := candidateGraph.AreAdjacent(e.From, e.To)
+				if !adj {
+					_ = candidateGraph.AddEdge(e.From, e.To)
+				}
+			}
+		}
+	}
+
+	return candidateGraph.Edges()
+}
+
+// generateFloorTopology creates intra-floor edges using geometric proximity graph candidates,
 // Spanning Tree extraction, and loop addition based on loopRate.
 func generateFloorTopology(
 	rooms []Room,
 	floorIndex int,
 	roomsPerFloor int,
 	loopRate float64,
+	method TopologyMethod,
 	rng *rand.Rand,
 ) ([]igraph.Edge, error) {
 	floorStartID := floorIndex * roomsPerFloor
 
-	type candidateEdge struct {
-		from, to int
-		dist     float64
-	}
-	var candidates []candidateEdge
-	edgeMap := make(map[string]bool)
-
-	// 1. Build k-NN neighbor candidates
-	for i := 0; i < roomsPerFloor; i++ {
-		uID := floorStartID + i
-		type neighbor struct {
-			id   int
-			dist float64
-		}
-		var neighbors []neighbor
-		for j := 0; j < roomsPerFloor; j++ {
-			if i == j {
-				continue
-			}
-			vID := floorStartID + j
-			dx := rooms[uID].X - rooms[vID].X
-			dy := rooms[uID].Y - rooms[vID].Y
-			dist := math.Hypot(dx, dy)
-			neighbors = append(neighbors, neighbor{id: vID, dist: dist})
-		}
-
-		sort.Slice(neighbors, func(a, b int) bool {
-			return neighbors[a].dist < neighbors[b].dist
-		})
-
-		k := 4
-		if k > len(neighbors) {
-			k = len(neighbors)
-		}
-		for _, n := range neighbors[:k] {
-			u, v := uID, n.id
-			if u > v {
-				u, v = v, u
-			}
-			key := fmtEdgeKey(u, v)
-			if !edgeMap[key] {
-				edgeMap[key] = true
-				candidates = append(candidates, candidateEdge{from: u, to: v, dist: n.dist})
-			}
-		}
+	// 1. Build Proximity Candidate Edges using go-igraph
+	pointMatrix, err := roomsToMatrix(rooms, floorStartID, roomsPerFloor)
+	if err != nil {
+		return nil, err
 	}
 
-	var candidateEdges []igraph.Edge
-	for _, c := range candidates {
-		candidateEdges = append(candidateEdges, igraph.Edge{From: c.from - floorStartID, To: c.to - floorStartID})
+	candidateEdges, err := buildProximityCandidateEdges(pointMatrix, roomsPerFloor, method)
+	if err != nil {
+		return nil, err
 	}
 
 	// 2. Generate Random Spanning Tree on floor graph

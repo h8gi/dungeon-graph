@@ -9,7 +9,7 @@ func TestApplyFloorLayout(t *testing.T) {
 	rng := rand.New(rand.NewSource(42))
 	roomsPerFloor := 8
 	rooms := initRooms(1, roomsPerFloor, rng, 800, 600, 60)
-	edges, err := generateFloorTopology(rooms, 0, roomsPerFloor, 0.2, rng)
+	edges, err := generateFloorTopology(rooms, 0, roomsPerFloor, 0.2, TopologyDelaunay, rng)
 	if err != nil {
 		t.Fatalf("generateFloorTopology failed: %v", err)
 	}

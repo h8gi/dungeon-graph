@@ -47,7 +47,7 @@ func TestGenerateFloorTopology(t *testing.T) {
 	rooms := initRooms(1, roomsPerFloor, rng, 800, 600, 60)
 
 	// Test with loopRate = 0.0 (exact spanning tree: N-1 edges)
-	edges0, err := generateFloorTopology(rooms, 0, roomsPerFloor, 0.0, rng)
+	edges0, err := generateFloorTopology(rooms, 0, roomsPerFloor, 0.0, TopologyDelaunay, rng)
 	if err != nil {
 		t.Fatalf("generateFloorTopology failed: %v", err)
 	}
@@ -71,12 +71,49 @@ func TestGenerateFloorTopology(t *testing.T) {
 	}
 
 	// Test with loopRate = 0.5 (more edges than spanning tree)
-	edgesLoop, err := generateFloorTopology(rooms, 0, roomsPerFloor, 0.5, rng)
+	edgesLoop, err := generateFloorTopology(rooms, 0, roomsPerFloor, 0.5, TopologyDelaunay, rng)
 	if err != nil {
 		t.Fatalf("generateFloorTopology with loops failed: %v", err)
 	}
 	if len(edgesLoop) <= len(edges0) {
 		t.Errorf("expected more edges with loopRate=0.5, got %d (tree had %d)", len(edgesLoop), len(edges0))
+	}
+}
+
+func TestGeometricTopologyMethods(t *testing.T) {
+	methods := []TopologyMethod{
+		TopologyDelaunay,
+		TopologyGabriel,
+		TopologyRNG,
+		TopologyKNN,
+	}
+
+	for _, method := range methods {
+		t.Run(string(method), func(t *testing.T) {
+			rng := rand.New(rand.NewSource(100))
+			roomsPerFloor := 12
+			rooms := initRooms(1, roomsPerFloor, rng, 800, 600, 60)
+
+			edges, err := generateFloorTopology(rooms, 0, roomsPerFloor, 0.3, method, rng)
+			if err != nil {
+				t.Fatalf("generateFloorTopology failed for method %s: %v", method, err)
+			}
+
+			// Must be connected
+			g, err := igraph.NewGraphFromEdges(roomsPerFloor, edges, false)
+			if err != nil {
+				t.Fatalf("NewGraphFromEdges failed: %v", err)
+			}
+			defer g.Close()
+
+			comp, err := g.ConnectedComponents(igraph.ConnectednessWeak)
+			if err != nil {
+				t.Fatalf("ConnectedComponents failed: %v", err)
+			}
+			if comp.Count != 1 {
+				t.Errorf("method %s generated %d disconnected components, want 1", method, comp.Count)
+			}
+		})
 	}
 }
 
@@ -88,7 +125,7 @@ func TestConnectInterFloorStairs(t *testing.T) {
 
 	var allEdges []igraph.Edge
 	for f := 0; f < floorCount; f++ {
-		floorEdges, err := generateFloorTopology(rooms, f, roomsPerFloor, 0.2, rng)
+		floorEdges, err := generateFloorTopology(rooms, f, roomsPerFloor, 0.2, TopologyDelaunay, rng)
 		if err != nil {
 			t.Fatalf("generateFloorTopology failed for floor %d: %v", f, err)
 		}

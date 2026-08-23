@@ -62,10 +62,20 @@ const (
 	LayoutRandom              LayoutMethod = "random"
 )
 
+type TopologyMethod string
+
+const (
+	TopologyDelaunay TopologyMethod = "delaunay"
+	TopologyGabriel  TopologyMethod = "gabriel"
+	TopologyRNG      TopologyMethod = "relative_neighborhood"
+	TopologyKNN      TopologyMethod = "knn"
+)
+
 type GenerateConfig struct {
-	Seed          *int64       `json:"seed,omitempty"`
-	FloorCount    int          `json:"floor_count"`     // 1 ~ 5
-	RoomsPerFloor int          `json:"rooms_per_floor"` // 5 ~ 30
-	LoopRate      float64      `json:"loop_rate"`       // 0.0 ~ 0.5
-	LayoutMethod  LayoutMethod `json:"layout_method"`   // "fruchterman_reingold", "kamada_kawai", "random"
+	Seed           *int64         `json:"seed,omitempty"`
+	FloorCount     int            `json:"floor_count"`     // 1 ~ 5
+	RoomsPerFloor  int            `json:"rooms_per_floor"` // 5 ~ 30
+	LoopRate       float64        `json:"loop_rate"`       // 0.0 ~ 0.5
+	LayoutMethod   LayoutMethod   `json:"layout_method"`   // "fruchterman_reingold", "kamada_kawai", "random"
+	TopologyMethod TopologyMethod `json:"topology_method"` // "delaunay", "gabriel", "relative_neighborhood", "knn"
 }

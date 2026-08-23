@@ -1,5 +1,5 @@
 import React from 'react';
-import { GenerateConfig, LayoutMethod } from '../types/dungeon';
+import { GenerateConfig, LayoutMethod, TopologyMethod } from '../types/dungeon';
 import { Sparkles, Sliders } from 'lucide-react';
 
 interface ControlPanelProps {
@@ -81,6 +81,24 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             onChange={(e) => onChangeConfig({ ...config, loop_rate: parseFloat(e.target.value) })}
             className="w-full accent-indigo-500 bg-slate-800 rounded-lg cursor-pointer h-1.5"
           />
+        </div>
+
+        {/* Topology Method */}
+        <div>
+          <label htmlFor="topologyMethod" className="block text-slate-300 font-medium mb-1">
+            通路生成アルゴリズム:
+          </label>
+          <select
+            id="topologyMethod"
+            value={config.topology_method || 'delaunay'}
+            onChange={(e) => onChangeConfig({ ...config, topology_method: e.target.value as TopologyMethod })}
+            className="w-full rounded-lg border border-slate-700 bg-slate-800/90 px-2.5 py-1.5 text-slate-200 outline-none focus:border-indigo-500 transition-colors text-xs"
+          >
+            <option value="delaunay">Delaunay 三角形分割 (交差なし・標準)</option>
+            <option value="gabriel">Gabriel グラフ (均等接続)</option>
+            <option value="relative_neighborhood">相対近傍グラフ RNG (スリム骨格)</option>
+            <option value="knn">k-NN 近傍 (従来方式)</option>
+          </select>
         </div>
 
         {/* Layout Method */}
