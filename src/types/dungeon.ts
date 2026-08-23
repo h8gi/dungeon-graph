@@ -83,5 +83,5 @@ export interface GenerateConfig {
   topology_method?: TopologyMethod;
 }
 
-export type ColorMode = 'role' | 'community';
+export type ColorMode = 'role' | 'community' | 'betweenness' | 'closeness' | 'pagerank' | 'distance';
 export type ViewMode = '2d' | '3d';

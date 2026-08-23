@@ -78,3 +78,32 @@ describe('l10n and BiomeType Validation', () => {
     expect(getBiomeLabel(undefined, 'en')).toBe('Unassigned');
   });
 });
+
+describe('Codex and Heatmap Validation', () => {
+  it('should contain all required algorithm codex entries', async () => {
+    const { CODEX_ENTRIES } = await import('../src/data/codex');
+    expect(CODEX_ENTRIES.length).toBeGreaterThanOrEqual(10);
+    const requiredIds = ['delaunay', 'gabriel', 'rng', 'mst', 'sugiyama', 'betweenness', 'closeness', 'pagerank', 'articulation', 'lock_key'];
+    for (const id of requiredIds) {
+      const entry = CODEX_ENTRIES.find((e) => e.id === id);
+      expect(entry).toBeDefined();
+      expect(entry?.title).toBeTruthy();
+      expect(entry?.summary).toBeTruthy();
+      expect(entry?.mathConcept).toBeTruthy();
+      expect(entry?.gameApplication).toBeTruthy();
+    }
+  });
+
+  it('should compute heatmap colors correctly across metrics', async () => {
+    const { getRoomColor, interpolateHeatmap } = await import('../src/utils/constants');
+    const colorLow = interpolateHeatmap(0.0, 0.0, 1.0);
+    const colorHigh = interpolateHeatmap(1.0, 0.0, 1.0);
+    expect(colorLow).toMatch(/^rgb\(\d+,\s*\d+,\s*\d+\)$/);
+    expect(colorHigh).toMatch(/^rgb\(\d+,\s*\d+,\s*\d+\)$/);
+    expect(colorLow).not.toBe(colorHigh);
+
+    const room = { type: 'normal' as RoomType, community_id: 0, betweenness: 0.25 };
+    const heatColor = getRoomColor(room, 'betweenness');
+    expect(heatColor).toMatch(/^rgb\(\d+,\s*\d+,\s*\d+\)$/);
+  });
+});

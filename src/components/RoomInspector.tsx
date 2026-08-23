@@ -2,14 +2,16 @@ import React from 'react';
 import { Room, LockKey } from '../types/dungeon';
 import { ROOM_TYPE_META } from '../utils/constants';
 import { getBiomeLabel } from '../utils/l10n';
+import { HelpTooltip } from './HelpTooltip';
 import { Scan, MousePointerClick } from 'lucide-react';
 
 interface RoomInspectorProps {
   room: Room | null;
   lockKeys?: LockKey[];
+  onOpenCodex?: (entryId: string) => void;
 }
 
-export const RoomInspector: React.FC<RoomInspectorProps> = ({ room, lockKeys }) => {
+export const RoomInspector: React.FC<RoomInspectorProps> = ({ room, lockKeys, onOpenCodex }) => {
   if (!room) {
     return (
       <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-4 shadow-lg backdrop-blur-sm">
@@ -113,7 +115,10 @@ export const RoomInspector: React.FC<RoomInspectorProps> = ({ room, lockKeys }) 
         </div>
 
         <div className="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800/80">
-          <div className="text-slate-400 text-[10px]">バイオーム / 区画</div>
+          <div className="flex items-center justify-between">
+            <div className="text-slate-400 text-[10px]">バイオーム / 区画</div>
+            <HelpTooltip entryId="community" onOpenCodex={onOpenCodex} />
+          </div>
           <div className="font-bold text-sky-400 text-xs mt-0.5 truncate" title={getBiomeLabel(room.biome)}>
             {getBiomeLabel(room.biome)}
           </div>
@@ -121,26 +126,38 @@ export const RoomInspector: React.FC<RoomInspectorProps> = ({ room, lockKeys }) 
         </div>
 
         <div className="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800/80">
-          <div className="text-slate-400 text-[10px]">Betweenness Centrality</div>
+          <div className="flex items-center justify-between">
+            <div className="text-slate-400 text-[10px]">Betweenness Centrality</div>
+            <HelpTooltip entryId="betweenness" onOpenCodex={onOpenCodex} />
+          </div>
           <div className="font-mono text-slate-200 font-semibold mt-0.5">{room.betweenness.toFixed(4)}</div>
         </div>
 
         <div className="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800/80">
-          <div className="text-slate-400 text-[10px]">Closeness Centrality</div>
+          <div className="flex items-center justify-between">
+            <div className="text-slate-400 text-[10px]">Closeness Centrality</div>
+            <HelpTooltip entryId="closeness" onOpenCodex={onOpenCodex} />
+          </div>
           <div className="font-mono text-slate-200 font-semibold mt-0.5">
             {room.closeness ? room.closeness.toFixed(4) : '-'}
           </div>
         </div>
 
         <div className="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800/80">
-          <div className="text-slate-400 text-[10px]">PageRank</div>
+          <div className="flex items-center justify-between">
+            <div className="text-slate-400 text-[10px]">PageRank</div>
+            <HelpTooltip entryId="pagerank" onOpenCodex={onOpenCodex} />
+          </div>
           <div className="font-mono text-slate-200 font-semibold mt-0.5">
             {room.pagerank ? room.pagerank.toFixed(4) : '-'}
           </div>
         </div>
 
         <div className="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800/80">
-          <div className="text-slate-400 text-[10px]">切断点 (要衝判定)</div>
+          <div className="flex items-center justify-between">
+            <div className="text-slate-400 text-[10px]">切断点 (要衝判定)</div>
+            <HelpTooltip entryId="articulation" onOpenCodex={onOpenCodex} />
+          </div>
           <div className={`font-bold mt-0.5 ${room.is_articulation ? 'text-rose-400' : 'text-slate-400'}`}>
             {room.is_articulation ? 'YES ⚠️ (切断点)' : 'NO (通常)'}
           </div>
