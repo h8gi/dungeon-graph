@@ -51,21 +51,47 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
     return () => observer.disconnect();
   }, []);
 
-  // Compute scale and offset to fit 800x600 logical coordinate space into the container
+  // Compute scale and offset to fit actual floor rooms bounding box into the container
   const getTransform = useCallback(() => {
-    const baseW = 800;
-    const baseH = 600;
-    const padding = 50;
+    if (floorRooms.length === 0) {
+      return { scale: 1, offsetX: 0, offsetY: 0 };
+    }
 
-    const availableW = Math.max(dimensions.width - padding * 2, 100);
-    const availableH = Math.max(dimensions.height - padding * 2, 100);
+    // 1. Calculate actual bounding box of rooms on the current floor
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
 
-    const scale = Math.min(availableW / baseW, availableH / baseH);
-    const offsetX = (dimensions.width - baseW * scale) / 2;
-    const offsetY = (dimensions.height - baseH * scale) / 2;
+    for (const r of floorRooms) {
+      if (r.x < minX) minX = r.x;
+      if (r.x > maxX) maxX = r.x;
+      if (r.y < minY) minY = r.y;
+      if (r.y > maxY) maxY = r.y;
+    }
+
+    // Graph geometric width, height, and center
+    const graphW = Math.max(maxX - minX, 100);
+    const graphH = Math.max(maxY - minY, 100);
+    const graphCenterX = (minX + maxX) / 2;
+    const graphCenterY = (minY + maxY) / 2;
+
+    // 2. Safe padding (considering node radius, selection rings, and icons above nodes)
+    const paddingX = 65;
+    const paddingY = 65;
+
+    const availableW = Math.max(dimensions.width - paddingX * 2, 100);
+    const availableH = Math.max(dimensions.height - paddingY * 2, 100);
+
+    // 3. Compute scale to expand graph to maximum available space
+    const scale = Math.min(availableW / graphW, availableH / graphH);
+
+    // 4. Center the graph precisely in the viewport
+    const offsetX = dimensions.width / 2 - graphCenterX * scale;
+    const offsetY = dimensions.height / 2 - graphCenterY * scale;
 
     return { scale, offsetX, offsetY };
-  }, [dimensions]);
+  }, [dimensions, floorRooms]);
 
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
