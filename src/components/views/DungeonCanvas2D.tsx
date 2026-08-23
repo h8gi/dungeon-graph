@@ -149,6 +149,14 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
 
 
 
+    // Determine highlighted lock-key pair from hovered/selected room
+    const activeRoom = hoveredRoom || selectedRoom;
+    const activeLockKey = activeRoom ? dungeon.lock_keys?.find((k) => k.room_id === activeRoom.id) : null;
+    const activeDoorLockKey = activeRoom
+      ? dungeon.lock_keys?.find((k) => (k.door_from === activeRoom.id || k.door_to === activeRoom.id) && k.floor === currentFloor)
+      : null;
+    const highlightedLockKey = activeLockKey || activeDoorLockKey;
+
     // 2. Draw Hallways
     dungeon.hallways.forEach((h) => {
       const u = roomMap.get(h.from);
@@ -182,13 +190,16 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
         ctx.lineTo(vPos.x, vPos.y);
 
         const lockKey = dungeon.lock_keys?.find((k) => k.id === h.lock_key_id);
+        const isDoorHighlighted = highlightedLockKey && lockKey && highlightedLockKey.id === lockKey.id;
 
         if (h.is_locked) {
           ctx.strokeStyle = lockKey ? lockKey.color : '#f43f5e';
-          ctx.lineWidth = Math.min(Math.max(4 * zoom, 2.5), 6);
+          ctx.lineWidth = isDoorHighlighted
+            ? Math.min(Math.max(6 * zoom, 4.5), 9)
+            : Math.min(Math.max(4 * zoom, 2.5), 6);
           ctx.setLineDash([6, 3]);
           ctx.shadowColor = lockKey ? lockKey.color : '#f43f5e';
-          ctx.shadowBlur = 8;
+          ctx.shadowBlur = isDoorHighlighted ? 18 : 8;
         } else if (h.is_main && showMainPath) {
           ctx.strokeStyle = '#fbbf24';
           ctx.lineWidth = Math.min(Math.max(4.5 * zoom, 3), 7);
@@ -203,29 +214,66 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
         ctx.setLineDash([]);
         ctx.shadowBlur = 0;
 
-        // Draw lock icon on locked door hallways
-        if (h.is_locked) {
+        // Draw lock badge with ID on locked door hallways
+        if (h.is_locked && lockKey) {
           const midX = (uPos.x + vPos.x) / 2;
           const midY = (uPos.y + vPos.y) / 2;
-          const badgeRadius = Math.min(Math.max(10 * zoom, 8), 16);
+          const badgeRadius = Math.min(Math.max(11 * zoom, 9), 17);
 
           ctx.save();
           ctx.beginPath();
           ctx.arc(midX, midY, badgeRadius, 0, Math.PI * 2);
-          ctx.fillStyle = '#0f172a';
+          ctx.fillStyle = '#090d16';
           ctx.fill();
-          ctx.strokeStyle = lockKey ? lockKey.color : '#f43f5e';
-          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = isDoorHighlighted ? '#ffffff' : lockKey.color;
+          ctx.lineWidth = isDoorHighlighted ? 2.5 : 1.5;
+          if (isDoorHighlighted) {
+            ctx.shadowColor = lockKey.color;
+            ctx.shadowBlur = 12;
+          }
           ctx.stroke();
 
-          ctx.font = `${Math.round(badgeRadius * 1.1)}px sans-serif`;
+          // Icon + ID text
+          ctx.font = `bold ${Math.round(badgeRadius * 0.9)}px sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText('🔒', midX, midY);
+          ctx.fillStyle = lockKey.color;
+          ctx.fillText(`🔒${lockKey.id}`, midX, midY);
           ctx.restore();
         }
       }
     });
+
+    // 2.5 Draw Interactive Lock-Key Link Line (if same floor)
+    if (highlightedLockKey) {
+      const keyRoom = roomMap.get(highlightedLockKey.room_id);
+      const doorU = roomMap.get(highlightedLockKey.door_from);
+      const doorV = roomMap.get(highlightedLockKey.door_to);
+
+      if (keyRoom && doorU && doorV && keyRoom.floor === currentFloor && highlightedLockKey.floor === currentFloor) {
+        const keyPos = toScreen(keyRoom.x, keyRoom.y);
+        const doorUPos = toScreen(doorU.x, doorU.y);
+        const doorVPos = toScreen(doorV.x, doorV.y);
+        const doorMidX = (doorUPos.x + doorVPos.x) / 2;
+        const doorMidY = (doorUPos.y + doorVPos.y) / 2;
+
+        // Draw curved arched line
+        const controlX = (keyPos.x + doorMidX) / 2;
+        const controlY = Math.min(keyPos.y, doorMidY) - 50 * zoom;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(keyPos.x, keyPos.y);
+        ctx.quadraticCurveTo(controlX, controlY, doorMidX, doorMidY);
+        ctx.strokeStyle = highlightedLockKey.color;
+        ctx.lineWidth = Math.min(Math.max(2.5 * zoom, 2), 4.5);
+        ctx.setLineDash([5, 5]);
+        ctx.shadowColor = highlightedLockKey.color;
+        ctx.shadowBlur = 10;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
 
     // 3. Draw Rooms
     floorRooms.forEach((r) => {
@@ -234,6 +282,22 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
       const isHovered = hoveredRoom?.id === r.id;
       const nodeColor = getRoomColor(r, colorMode);
       const nodeRadius = Math.min(Math.max(14 * Math.sqrt(zoom), 11), 22);
+
+      const roomLockKey = dungeon.lock_keys?.find((k) => k.room_id === r.id);
+      const isKeyHighlighted = highlightedLockKey && roomLockKey && highlightedLockKey.id === roomLockKey.id;
+
+      // Lock-Key Pulse Wave Ring
+      if (isKeyHighlighted) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, nodeRadius * 1.8, 0, Math.PI * 2);
+        ctx.strokeStyle = roomLockKey.color;
+        ctx.lineWidth = 3;
+        ctx.shadowColor = roomLockKey.color;
+        ctx.shadowBlur = 15;
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // Articulation Point Warning Ring
       if (r.is_articulation) {
@@ -261,7 +325,7 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
       ctx.fillStyle = nodeColor;
       ctx.fill();
       ctx.lineWidth = 2;
-      ctx.strokeStyle = '#0f172a';
+      ctx.strokeStyle = roomLockKey ? roomLockKey.color : '#0f172a';
       ctx.stroke();
 
       // Node Label
@@ -277,6 +341,29 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
         const iconSize = Math.min(Math.max(12 * Math.sqrt(zoom), 10), 16);
         ctx.font = `${iconSize}px Apple Color Emoji, Segoe UI Emoji, sans-serif`;
         ctx.fillText(icon, pos.x, pos.y - nodeRadius - 6);
+      }
+
+      // Key ID badge on top-right of room node
+      if (roomLockKey) {
+        const badgeX = pos.x + nodeRadius * 0.75;
+        const badgeY = pos.y - nodeRadius * 0.75;
+        const badgeR = Math.min(Math.max(9 * zoom, 7.5), 13);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(badgeX, badgeY, badgeR, 0, Math.PI * 2);
+        ctx.fillStyle = '#090d16';
+        ctx.fill();
+        ctx.strokeStyle = roomLockKey.color;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.font = `bold ${Math.round(badgeR * 0.95)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = roomLockKey.color;
+        ctx.fillText(`🔑${roomLockKey.id}`, badgeX, badgeY);
+        ctx.restore();
       }
     });
   }, [dungeon, currentFloor, colorMode, showMainPath, selectedRoom, hoveredRoom, floorRooms, roomMap, dimensions, getAutoFitTransform, toScreen, zoom, pan]);
