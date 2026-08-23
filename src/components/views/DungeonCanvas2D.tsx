@@ -102,17 +102,14 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
   // Screen coordinate conversion
   const toScreen = useCallback((x: number, y: number) => {
     const { scale, offsetX, offsetY } = getAutoFitTransform();
-    const cx = dimensions.width / 2;
-    const cy = dimensions.height / 2;
-
     const fitX = x * scale + offsetX;
     const fitY = y * scale + offsetY;
 
-    const screenX = (fitX - cx) * zoom + cx + pan.x;
-    const screenY = (fitY - cy) * zoom + cy + pan.y;
+    const screenX = fitX * zoom + pan.x;
+    const screenY = fitY * zoom + pan.y;
 
     return { x: screenX, y: screenY };
-  }, [getAutoFitTransform, dimensions, zoom, pan]);
+  }, [getAutoFitTransform, zoom, pan]);
 
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
@@ -393,11 +390,29 @@ export const DungeonCanvas2D: React.FC<DungeonCanvas2DProps> = ({
   };
 
   const handleZoomIn = () => {
-    setZoom((z) => Math.min(z * 1.25, 3.5));
+    const newZoom = Math.min(zoom * 1.25, 3.5);
+    if (newZoom === zoom) return;
+    const cx = dimensions.width / 2;
+    const cy = dimensions.height / 2;
+    const ratio = newZoom / zoom;
+    setPan({
+      x: cx - (cx - pan.x) * ratio,
+      y: cy - (cy - pan.y) * ratio,
+    });
+    setZoom(newZoom);
   };
 
   const handleZoomOut = () => {
-    setZoom((z) => Math.max(z / 1.25, 0.4));
+    const newZoom = Math.max(zoom / 1.25, 0.4);
+    if (newZoom === zoom) return;
+    const cx = dimensions.width / 2;
+    const cy = dimensions.height / 2;
+    const ratio = newZoom / zoom;
+    setPan({
+      x: cx - (cx - pan.x) * ratio,
+      y: cy - (cy - pan.y) * ratio,
+    });
+    setZoom(newZoom);
   };
 
   const handleResetFit = () => {
